@@ -19,6 +19,8 @@ export async function GET() {
         status:           testimonialSubmissions.status,
         reviewedAt:       testimonialSubmissions.reviewedAt,
         createdAt:        testimonialSubmissions.createdAt,
+        manualName:       testimonialSubmissions.manualName,
+        manualLogoUrl:    testimonialSubmissions.manualLogoUrl,
       })
       .from(testimonialSubmissions)
       .leftJoin(organizations, eq(organizations.id, testimonialSubmissions.organizationId))
@@ -36,6 +38,8 @@ export async function GET() {
       status:            r.status,
       reviewed_at:       r.reviewedAt,
       created_at:        r.createdAt,
+      manual_name:       r.manualName,
+      manual_logo_url:   r.manualLogoUrl,
     })))
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {

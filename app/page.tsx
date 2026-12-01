@@ -278,16 +278,13 @@ function Landing() {
     return t
   }, [cms.testimonials_json])
 
-  // Depoimentos fixos exibidos na seção "O que dizem nossas clientes" (NETE
-  // Fashion e Line Art Bordados, linhas ~960-995) + os do CMS — todos reais,
-  // 5 estrelas — usados no AggregateRating/Review do jsonLd abaixo. Ao
-  // adicionar um depoimento novo (fixo ou via CMS), ele entra automaticamente
-  // nos dados estruturados, sem precisar atualizar isso à mão.
-  const allTestimonials = useMemo(() => [
-    { name: 'NETE Fashion Atelier', text: 'Antes eu controlava tudo em caderno e muitas vezes esquecia de cobrar ou perdia o prazo de entrega. Com o sistema, tenho tudo organizado — clientes, pedidos, datas e valores. Agora consigo ver de cara o que está em aberto e o que já foi entregue. A facilidade de enviar a ordem de serviço para o cliente faz toda a diferença. Não imagino trabalhar sem ele.' },
-    { name: 'Line Art Bordados', text: 'Além de oferecer um sistema incrível, prático e completo, o profissional teve todo o cuidado de ouvir minhas necessidades e adaptar cada detalhe para atender melhor à realidade da minha empresa. Estou encantada com o sistema e, principalmente, com o atendimento! Muito obrigada pelo carinho, paciência e profissionalismo. Recomendo de olhos fechados!' },
-    ...testimonials.map((t) => ({ name: t.name, text: t.text })),
-  ], [testimonials])
+  // Depoimentos exibidos na seção "O que dizem nossas clientes" — todos vêm
+  // do CMS agora (admin_system_settings.testimonials_json, gerenciado em
+  // /admin/feedback), inclusive os antigos fixos (NETE Fashion, Line Art
+  // Bordados), migrados pra lá como depoimentos "manuais" aprovados. Usados
+  // no AggregateRating/Review do jsonLd abaixo — qualquer depoimento novo
+  // aprovado entra automaticamente nos dados estruturados.
+  const allTestimonials = useMemo(() => testimonials.map((t) => ({ name: t.name, text: t.text })), [testimonials])
 
   const faq = useMemo(() => {
     let f: Faq[] = []
@@ -987,46 +984,10 @@ function Landing() {
               lines={[<>O que dizem nossas <em style={{ color: 'var(--terra)' }}>clientes</em></>]}
             />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 24 }}>
-              {/* NETE Fashion */}
-              <figure style={{ margin: 0, background: 'var(--card)', border: '1px solid rgba(212,168,90,.25)', padding: '28px 28px 24px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', gap: 3, color: 'var(--terra)', marginBottom: 16 }} role="img" aria-label="5 de 5 estrelas">
-                  {[0,1,2,3,4].map((i) => (
-                    <svg key={i} width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-                  ))}
-                </div>
-                <blockquote style={{ margin: '0 0 24px', fontSize: 15, lineHeight: 1.75, fontStyle: 'italic', color: 'var(--ink)', flex: 1 }}>
-                  &ldquo;Antes eu controlava tudo em caderno e muitas vezes esquecia de cobrar ou perdia o prazo de entrega. Com o sistema, tenho tudo organizado — clientes, pedidos, datas e valores. Agora consigo ver de cara o que está em aberto e o que já foi entregue. A facilidade de enviar a ordem de serviço para o cliente faz toda a diferença. Não imagino trabalhar sem ele.&rdquo;
-                </blockquote>
-                <figcaption style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <Image src="/nete-fashion.jpg" alt="NETE Fashion Atelier" width={48} height={48} style={{ borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(212,168,90,.4)', flexShrink: 0 }} />
-                  <span>
-                    <strong style={{ display: 'block', fontSize: 14, color: 'var(--ink)' }}>NETE Fashion Atelier</strong>
-                    <a href="https://instagram.com/netefashiion" target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: '#8A4B2C', textDecoration: 'none' }}>@netefashiion · Vila Velha, ES</a>
-                  </span>
-                </figcaption>
-              </figure>
-
-              {/* Line Art Bordados */}
-              <figure style={{ margin: 0, background: 'var(--card)', border: '1px solid rgba(212,168,90,.25)', padding: '28px 28px 24px', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', gap: 3, color: 'var(--terra)', marginBottom: 16 }} role="img" aria-label="5 de 5 estrelas">
-                  {[0,1,2,3,4].map((i) => (
-                    <svg key={i} width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" /></svg>
-                  ))}
-                </div>
-                <blockquote style={{ margin: '0 0 24px', fontSize: 15, lineHeight: 1.75, fontStyle: 'italic', color: 'var(--ink)', flex: 1 }}>
-                  &ldquo;Além de oferecer um sistema incrível, prático e completo, o profissional teve todo o cuidado de ouvir minhas necessidades e adaptar cada detalhe para atender melhor à realidade da minha empresa. Estou encantada com o sistema e, principalmente, com o atendimento! Muito obrigada pelo carinho, paciência e profissionalismo. Recomendo de olhos fechados!&rdquo;
-                </blockquote>
-                <figcaption style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <Image src="https://opulmnlpwiocvuckorfu.supabase.co/storage/v1/object/public/org-assets/logos/3e18ba65-a0d3-4024-beb6-7018362b40de/logo-1793491686037.jpg" alt="Line Art Bordados" width={48} height={48} style={{ borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(212,168,90,.4)', flexShrink: 0 }} />
-                  <span>
-                    <strong style={{ display: 'block', fontSize: 14, color: 'var(--ink)' }}>Line Art Bordados</strong>
-                    <a href="https://instagram.com/Lineartbordados" target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: '#8A4B2C', textDecoration: 'none' }}>@Lineartbordados · Florianópolis, SC</a>
-                  </span>
-                </figcaption>
-              </figure>
-
-              {/* Depoimentos do CMS — mesmo layout dos fixos acima (foto/iniciais,
-                  nome, Instagram clicável + cidade quando o ateliê tiver cadastrado) */}
+              {/* Depoimentos do CMS — inclui os antigos fixos (NETE Fashion, Line
+                  Art Bordados), migrados para /admin/feedback como depoimentos
+                  "manuais" aprovados. Foto/iniciais, nome, Instagram clicável e
+                  cidade quando cadastrados */}
               {testimonials.map((t, i) => (
                 <figure key={i} style={{ margin: 0, background: 'var(--card)', border: '1px solid rgba(212,168,90,.15)', padding: '28px 28px 24px', display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', gap: 3, color: 'var(--terra)', marginBottom: 16 }} role="img" aria-label="5 de 5 estrelas">

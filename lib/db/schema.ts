@@ -948,10 +948,17 @@ export const npsResponses = pgTable('nps_responses', {
 export const testimonialSubmissions = pgTable('testimonial_submissions', {
   id:             uuid('id').primaryKey().defaultRandom(),
   organizationId: uuid('organization_id').references(() => organizations.id, { onDelete: 'set null' }),
-  userId:         uuid('user_id').notNull(),
+  userId:         uuid('user_id'),
   text:           text('text').notNull(),
   status:         text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
   reviewedAt:     timestamp('reviewed_at', { withTimezone: true }),
+  // Preenchidos só quando não há organizationId (depoimento cadastrado
+  // manualmente pelo admin, sem vir do fluxo normal de envio do usuário —
+  // ver os 2 depoimentos fixos migrados de app/page.tsx)
+  manualName:     text('manual_name'),
+  manualInstagram: text('manual_instagram'),
+  manualCity:     text('manual_city'),
+  manualLogoUrl:  text('manual_logo_url'),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => [
   index('idx_testimonial_submissions_org').on(t.organizationId),

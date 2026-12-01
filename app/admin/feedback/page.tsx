@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { MessageCircle, Star, Check, X } from 'lucide-react'
+import { MessageCircle, Star, Check, X, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 
@@ -30,6 +30,8 @@ type TestimonialRow = {
   status: 'pending' | 'approved' | 'rejected'
   reviewed_at: string | null
   created_at: string
+  manual_name: string | null
+  manual_logo_url: string | null
 }
 
 const dateOf = (v: string) => format(new Date(v), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
@@ -70,6 +72,18 @@ export default function AdminFeedbackPage() {
       toast.success(status === 'approved' ? 'Depoimento publicado no site!' : 'Depoimento rejeitado')
     },
     onError: () => toast.error('Erro ao atualizar depoimento'),
+  })
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`/api/admin/feedback/testimonials/${id}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('Falha')
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-feedback-testimonials'] })
+      toast.success('Depoimento excluído')
+    },
+    onError: () => toast.error('Erro ao excluir depoimento'),
   })
 
   const answered = nps.filter((n) => !n.dismissed)
@@ -158,33 +172,45 @@ export default function AdminFeedbackPage() {
             testimonials
               .slice()
               .sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1))
-              .map((t) => (
+              .map((t) => {
+                const name = t.organization_name ?? t.manual_name ?? 'Organização removida'
+                return (
                 <div key={t.id} className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {t.organization_name ?? 'Organização removida'} <span className="text-gray-400 font-normal">· {t.user_name ?? 'Usuário'}</span>
+                        {name} {t.user_name && <span className="text-gray-400 font-normal">· {t.user_name}</span>}
                       </p>
                       <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">&quot;{t.text}&quot;</p>
                       <p className="text-xs text-gray-400 mt-1">{dateOf(t.created_at)}</p>
                     </div>
-                    {t.status === 'pending' ? (
-                      <div className="flex items-center gap-2 shrink-0">
-                        <Button size="sm" className="gap-1 bg-green-600 hover:bg-green-700" onClick={() => review.mutate({ id: t.id, status: 'approved' })} disabled={review.isPending}>
-                          <Check className="w-3.5 h-3.5" />Aprovar
-                        </Button>
-                        <Button size="sm" variant="outline" className="gap-1 text-red-600 border-red-200" onClick={() => review.mutate({ id: t.id, status: 'rejected' })} disabled={review.isPending}>
-                          <X className="w-3.5 h-3.5" />Rejeitar
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className={`text-xs font-medium px-2 py-1 rounded-full shrink-0 ${t.status === 'approved' ? 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400'}`}>
-                        {t.status === 'approved' ? 'Publicado' : 'Rejeitado'}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {t.status === 'pending' ? (
+                        <>
+                          <Button size="sm" className="gap-1 bg-green-600 hover:bg-green-700" onClick={() => review.mutate({ id: t.id, status: 'approved' })} disabled={review.isPending}>
+                            <Check className="w-3.5 h-3.5" />Aprovar
+                          </Button>
+                          <Button size="sm" variant="outline" className="gap-1 text-red-600 border-red-200" onClick={() => review.mutate({ id: t.id, status: 'rejected' })} disabled={review.isPending}>
+                            <X className="w-3.5 h-3.5" />Rejeitar
+                          </Button>
+                        </>
+                      ) : (
+                        <span className={`text-xs font-medium px-2 py-1 rounded-full ${t.status === 'approved' ? 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400'}`}>
+                          {t.status === 'approved' ? 'Publicado' : 'Rejeitado'}
+                        </span>
+                      )}
+                      <Button
+                        size="sm" variant="outline"
+                        className="gap-1 text-gray-500 hover:text-red-600 hover:border-red-200"
+                        onClick={() => { if (confirm(`Excluir o depoimento de "${name}"?${t.status === 'approved' ? ' Ele sai do site imediatamente.' : ''}`)) remove.mutate(t.id) }}
+                        disabled={remove.isPending}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              ))
+              )})
           )}
         </div>
       )}
