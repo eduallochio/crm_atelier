@@ -5,9 +5,7 @@ import { Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 interface NavBarProps {
-  scrolled: boolean
   onMenuOpen: () => void
-  bannerOffset?: number
 }
 
 const navItems = [
@@ -16,7 +14,7 @@ const navItems = [
   { href: '#planos',          label: 'Planos'          },
 ]
 
-export default function NavBar({ scrolled, onMenuOpen, bannerOffset = 0 }: NavBarProps) {
+export default function NavBar({ onMenuOpen }: NavBarProps) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, opacity: 0 })
   const [mounted, setMounted] = useState(false)
@@ -63,16 +61,11 @@ export default function NavBar({ scrolled, onMenuOpen, bannerOffset = 0 }: NavBa
       <nav
         className="navbar-root"
         style={{
-          position: 'fixed', top: bannerOffset, left: 0, right: 0, zIndex: 100,
+          position: 'relative', zIndex: 10,
           padding: '18px 40px',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: scrolled ? 'rgba(26,17,10,0.88)' : 'transparent',
-          backdropFilter: scrolled ? 'blur(16px)' : 'none',
-          WebkitBackdropFilter: scrolled ? 'blur(16px)' : 'none',
-          borderBottom: scrolled ? '1px solid rgba(212,168,90,0.12)' : 'none',
-          boxShadow: scrolled ? '0 1px 40px rgba(200,113,74,0.06)' : 'none',
-          transition: 'all 0.5s cubic-bezier(0.4,0,0.2,1)',
-          transform: mounted ? 'translateY(0)' : 'translateY(-100%)',
+          background: 'transparent',
+          transition: 'opacity 0.5s cubic-bezier(0.4,0,0.2,1)',
           opacity: mounted ? 1 : 0,
         }}
       >

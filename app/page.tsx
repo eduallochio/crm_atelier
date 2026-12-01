@@ -208,7 +208,6 @@ export default function HomePage() {
 }
 
 function Landing() {
-  const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [plans, setPlans] = useState<PublicPlan[]>(DEFAULT_PLANS)
   const [cms, setCms] = useState<LandingContent>({})
@@ -236,11 +235,6 @@ function Landing() {
   const bannerExpired = !!cms.promo_banner_deadline && Date.now() > new Date(cms.promo_banner_deadline).getTime()
   const bannerVisible = cms.promo_banner_active === 'true' && !!cms.promo_banner_text && !bannerExpired
 
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 40)
-    window.addEventListener('scroll', fn, { passive: true })
-    return () => window.removeEventListener('scroll', fn)
-  }, [])
 
   useEffect(() => {
     fetch('/api/plans').then((r) => r.ok ? r.json() : Promise.reject()).then((data) => { if (Array.isArray(data) && data.length > 0) setPlans(data) }).catch(() => {})
@@ -583,7 +577,7 @@ function Landing() {
 
         /* ── herói ── */
         .hero { position: relative; overflow: hidden; }
-        .hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(32px, 5vw, 72px); padding-top: clamp(120px, 12vw, 160px); padding-bottom: 56px; }
+        .hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(32px, 5vw, 72px); padding-top: clamp(24px, 3vw, 48px); padding-bottom: 56px; }
         .hero-copy { flex: 1 1 460px; min-width: 0; }
         .hero-machine { flex: 1 1 520px; min-width: 0; position: relative; }
         .hero h1 { margin: 22px 0 0; font-size: clamp(52px, 7.4vw, 104px); line-height: .98; letter-spacing: -0.02em; }
@@ -688,7 +682,7 @@ function Landing() {
 
         /* ── celular ── */
         @media (max-width: 768px) {
-          .hero-top { padding-top: 110px; }
+          .hero-top { padding-top: 16px; }
           .hero-buttons { flex-direction: column; align-items: stretch; }
           .hero-machine { flex-basis: 100%; max-width: 440px; margin: 0 auto; }
           .m-phone { right: -8px; width: 34%; border-radius: 30px; padding: 7px; }
@@ -778,11 +772,7 @@ function Landing() {
         />
 
         {/* ── NAV ── */}
-        <NavBar
-          scrolled={scrolled}
-          onMenuOpen={() => setMenuOpen(o => !o)}
-          bannerOffset={bannerVisible ? 41 : 0}
-        />
+        <NavBar onMenuOpen={() => setMenuOpen(o => !o)} />
 
         {/* ── HERO ── */}
         <section ref={heroRef} className="dark-linen hero">
