@@ -273,7 +273,7 @@ function Landing() {
   }, [cms.how_it_works_json])
 
   const testimonials = useMemo(() => {
-    let t: { name: string; role: string; text: string }[] = []
+    let t: { name: string; role: string; text: string; instagram?: string; city?: string; logoUrl?: string }[] = []
     try { t = cms.testimonials_json ? JSON.parse(cms.testimonials_json) : [] } catch { /* */ }
     return t
   }, [cms.testimonials_json])
@@ -1025,7 +1025,8 @@ function Landing() {
                 </figcaption>
               </figure>
 
-              {/* Depoimentos do CMS */}
+              {/* Depoimentos do CMS — mesmo layout dos fixos acima (foto/iniciais,
+                  nome, Instagram clicável + cidade quando o ateliê tiver cadastrado) */}
               {testimonials.map((t, i) => (
                 <figure key={i} style={{ margin: 0, background: 'var(--card)', border: '1px solid rgba(212,168,90,.15)', padding: '28px 28px 24px', display: 'flex', flexDirection: 'column' }}>
                   <div style={{ display: 'flex', gap: 3, color: 'var(--terra)', marginBottom: 16 }} role="img" aria-label="5 de 5 estrelas">
@@ -1034,9 +1035,22 @@ function Landing() {
                     ))}
                   </div>
                   <blockquote style={{ margin: '0 0 24px', fontSize: 15, lineHeight: 1.75, fontStyle: 'italic', color: 'var(--ink)', flex: 1 }}>&ldquo;{t.text}&rdquo;</blockquote>
-                  <figcaption>
-                    <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', margin: '0 0 2px' }}>{t.name}</p>
-                    <p style={{ fontSize: 12, color: '#8A4B2C', margin: 0 }}>{t.role}</p>
+                  <figcaption style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    {t.logoUrl ? (
+                      <Image src={t.logoUrl} alt={t.name} width={48} height={48} style={{ borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(212,168,90,.4)', flexShrink: 0 }} />
+                    ) : (
+                      <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: '50%', background: 'rgba(212,168,90,.15)', border: '2px solid rgba(212,168,90,.4)', flexShrink: 0, fontSize: 16, fontWeight: 600, color: '#8A4B2C' }}>
+                        {t.name.trim().charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span>
+                      <strong style={{ display: 'block', fontSize: 14, color: 'var(--ink)' }}>{t.name}</strong>
+                      {t.instagram ? (
+                        <a href={`https://instagram.com/${t.instagram}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: '#8A4B2C', textDecoration: 'none' }}>{t.role}</a>
+                      ) : t.role ? (
+                        <span style={{ fontSize: 12, color: '#8A4B2C' }}>{t.role}</span>
+                      ) : null}
+                    </span>
                   </figcaption>
                 </figure>
               ))}

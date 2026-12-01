@@ -37,7 +37,11 @@ export async function PUT(
 
       if (body.status === 'approved') {
         const [org] = submission.organizationId
-          ? await tx.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, submission.organizationId)).limit(1)
+          ? await tx
+              .select({ name: organizations.name, instagram: organizations.instagram, city: organizations.city, state: organizations.state, logoUrl: organizations.logoUrl })
+              .from(organizations)
+              .where(eq(organizations.id, submission.organizationId))
+              .limit(1)
           : []
 
         const [row] = await tx
@@ -46,10 +50,29 @@ export async function PUT(
           .where(eq(adminSystemSettings.key, TESTIMONIALS_KEY))
           .limit(1)
 
-        let list: { name: string; role: string; text: string }[] = []
+        let list: { name: string; role: string; text: string; instagram?: string; city?: string; logoUrl?: string }[] = []
         try { list = row?.value ? JSON.parse(row.value) : [] } catch { list = [] }
 
-        list.push({ name: org?.name ?? 'Cliente Meu Atelier Sistema', role: '', text: submission.text })
+        // "role" segue o mesmo padrão exibido nos depoimentos fixos
+        // (@handle · Cidade, UF) — ver app/page.tsx, figuras NETE Fashion e
+        // Line Art Bordados
+        const handle = org?.instagram?.trim().replace(/^@/, '')
+        const location = [org?.city, org?.state].filter(Boolean).join(', ')
+        const role = [handle ? `@${handle}` : null, location || null].filter(Boolean).join(' · ')
+
+        // Troca a entrada anterior dessa organização em vez de acumular — evita
+        // o array crescer sem limite se o mesmo depoimento for aprovado de novo
+        // (ex: rejeitado, reenviado, aprovado outra vez)
+        list = list.filter((item) => item.name !== (org?.name ?? 'Cliente Meu Atelier Sistema'))
+
+        list.push({
+          name: org?.name ?? 'Cliente Meu Atelier Sistema',
+          role,
+          text: submission.text,
+          instagram: handle || undefined,
+          city: location || undefined,
+          logoUrl: org?.logoUrl || undefined,
+        })
 
         await tx
           .insert(adminSystemSettings)
