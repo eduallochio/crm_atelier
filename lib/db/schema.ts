@@ -924,6 +924,39 @@ export const orgOrderSequences = pgTable('org_order_sequences', {
   updatedAt:      timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })
 
+// ─── 40. NPS RESPONSES ────────────────────────────────────────────────────────
+// Uma resposta por usuário — o pop-up de avaliação não aparece de novo depois
+// de responder ou fechar. score fica null quando dismissed = true (só fechou).
+
+export const npsResponses = pgTable('nps_responses', {
+  id:             uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').references(() => organizations.id, { onDelete: 'set null' }),
+  userId:         uuid('user_id').notNull(),
+  score:          integer('score'),
+  comment:        text('comment'),
+  dismissed:      boolean('dismissed').notNull().default(false),
+  createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index('idx_nps_responses_user').on(t.userId),
+])
+
+// ─── 41. TESTIMONIAL SUBMISSIONS ──────────────────────────────────────────────
+// Depoimento enviado pelo usuário para a landing page, pendente de aprovação do
+// admin. Ao aprovar, o texto é copiado para o JSON de
+// admin_system_settings.testimonials_json (ver app/api/admin/feedback/testimonials/[id]/route.ts).
+
+export const testimonialSubmissions = pgTable('testimonial_submissions', {
+  id:             uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').references(() => organizations.id, { onDelete: 'set null' }),
+  userId:         uuid('user_id').notNull(),
+  text:           text('text').notNull(),
+  status:         text('status').notNull().default('pending'), // 'pending' | 'approved' | 'rejected'
+  reviewedAt:     timestamp('reviewed_at', { withTimezone: true }),
+  createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index('idx_testimonial_submissions_org').on(t.organizationId),
+])
+
 // ─────────────────────────────────────────────────────────────────────────────
 // TIPOS INFERIDOS (usar em todo o projeto — não criar interfaces manualmente)
 // ─────────────────────────────────────────────────────────────────────────────

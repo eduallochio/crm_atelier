@@ -536,7 +536,7 @@ export default function AjudaPage() {
               ]} />
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {[
-                  ['Empresa', 'Nome, CNPJ (com busca automática), logo, endereço e contatos que saem nas ordens e comprovantes.'],
+                  ['Empresa', 'Nome, CNPJ (com busca automática), logo, endereço e contatos que saem nas ordens e comprovantes. Também mostra sua avaliação do sistema e permite enviar um depoimento para o site.'],
                   ['Usuários', 'Quem acessa o sistema e o cargo de cada pessoa: Administrador ou Membro.'],
                   ['Financeiro', 'Formas de pagamento aceitas, chave PIX e taxas.'],
                   ['Ordens de serviço', 'Prefixo e número inicial, status inicial, campos obrigatórios, prazo padrão, o campo de horário de retirada e a taxa de urgência de entrega (ambos plano Pro), impressora e se a logo da empresa aparece na impressão.'],

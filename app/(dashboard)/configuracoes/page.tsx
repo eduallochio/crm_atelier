@@ -6,6 +6,7 @@ import { Bell, Building2, CreditCard, DollarSign, FileText, Settings, Users } fr
 import { Header } from '@/components/layouts/header'
 import { HelpSectionLink } from '@/components/layouts/help-section-link'
 import { OrganizationSettingsForm } from '@/components/settings/organization-settings-form'
+import { FeedbackSection } from '@/components/settings/feedback-section'
 import { FinancialSettingsForm } from '@/components/settings/financial-settings-form'
 import { NotificationSettingsForm } from '@/components/settings/notification-settings-form'
 import { OrderSettingsForm } from '@/components/settings/order-settings-form'
@@ -67,6 +68,7 @@ export default function ConfiguracoesPage() {
             <h2 id="cfg-title" className="font-serif-display mt-1 text-[34px] leading-[1.05] text-foreground sm:text-[38px]">{current.title}</h2>
             <p className="mt-1.5 mb-6 text-sm text-muted-foreground">{current.desc}</p>
             <current.Form />
+            {current.key === 'empresa' && <div className="mt-4"><FeedbackSection /></div>}
           </div>
         </section>
       </div>

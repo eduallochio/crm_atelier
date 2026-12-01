@@ -21,6 +21,7 @@ import { sessionTotals } from '@/components/financeiro/cash-drawer'
 import { usePlanUsage } from '@/hooks/use-plan-usage'
 import { useServiceOrders } from '@/hooks/use-service-orders'
 import { useClients } from '@/hooks/use-clients'
+import { useNpsStatus, useSubmitNps } from '@/hooks/use-nps'
 import { useCashierMovements, useCashierSessions, useCloseCashier } from '@/hooks/use-cashier'
 import { OpenCashierDialog } from '@/components/financeiro/open-cashier-dialog'
 import { CloseCashierDialog } from '@/components/financeiro/close-cashier-dialog'
@@ -173,6 +174,54 @@ export default function DashboardPage() {
       <ClientDialog open={clientOpen} onOpenChange={setClientOpen} />
       <ServiceOrderDialog open={orderOpen} onOpenChange={setOrderOpen} />
       <ServiceDialog open={serviceOpen} onOpenChange={setServiceOpen} />
+      <NpsPopup />
+    </div>
+  )
+}
+
+/**
+ * Pop-up discreto de avaliação (NPS) — a elegibilidade vem sempre do
+ * servidor (conta com 14+ dias de uso real), nunca de localStorage, para
+ * que "já respondeu/dispensou" valha em qualquer navegador/dispositivo.
+ */
+function NpsPopup() {
+  const { data: nps } = useNpsStatus()
+  const submitNps = useSubmitNps()
+  const [score, setScore] = useState<number | null>(null)
+  const [comment, setComment] = useState('')
+
+  if (!nps?.eligible) return null
+
+  const dismiss = () => submitNps.mutate({ dismissed: true })
+  const send = () => {
+    if (score === null) return
+    submitNps.mutate({ score, comment: comment.trim() || undefined })
+  }
+
+  return (
+    <div className="nps-pop" role="dialog" aria-label="Avaliação do sistema">
+      <button type="button" className="nps-close" aria-label="Fechar sem avaliar" onClick={dismiss}>×</button>
+      <p className="activ-tag">Sua opinião</p>
+      <p className="nps-question">De 0 a 10, o quanto você indicaria o Meu Atelier Sistema para outra costureira ou artesã?</p>
+      <div className="nps-scale" role="group" aria-label="Nota de 0 a 10">
+        {Array.from({ length: 11 }, (_, i) => (
+          <button key={i} type="button" className="nps-score" aria-pressed={score === i} onClick={() => setScore(i)}>{i}</button>
+        ))}
+      </div>
+      {score !== null && (
+        <>
+          <textarea
+            className="nps-comment"
+            placeholder="Conte mais (opcional)"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={2}
+          />
+          <button type="button" className="cli-primary nps-send" disabled={submitNps.isPending} onClick={send}>
+            {submitNps.isPending ? 'Enviando...' : 'Enviar'}
+          </button>
+        </>
+      )}
     </div>
   )
 }
@@ -450,4 +499,14 @@ const HOME_CSS = `
 .activ-step-text b { font-size: 13px; font-weight: 600; color: var(--foreground); }
 .is-done .activ-step-text b { text-decoration: line-through; color: var(--muted-foreground); }
 .activ-step-text small { font-size: 11.5px; color: var(--muted-foreground); }
+.nps-pop { position: fixed; right: 18px; bottom: 18px; z-index: 40; width: min(320px, calc(100vw - 36px)); padding: 16px 18px; border-radius: 14px; background: var(--card); border: 1px solid rgba(200,113,74,.25); box-shadow: 0 8px 28px rgba(0,0,0,.12); }
+.nps-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted-foreground); cursor: pointer; }
+.nps-close:hover { color: var(--foreground); }
+.nps-question { margin: 0 0 12px; font-size: 13.5px; font-weight: 500; color: var(--foreground); padding-right: 18px; }
+.nps-scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.nps-score { height: 28px; border-radius: 7px; border: 1px solid var(--border); background: var(--background); font-size: 11px; font-weight: 600; color: var(--foreground); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.nps-score:hover { border-color: #C8714A; }
+.nps-score[aria-pressed="true"] { background: #C8714A; border-color: #C8714A; color: #fff; }
+.nps-comment { width: 100%; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); font-size: 12.5px; color: var(--foreground); resize: none; }
+.nps-send { margin-top: 10px; width: 100%; justify-content: center; }
 `
