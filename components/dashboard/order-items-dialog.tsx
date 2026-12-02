@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
-import { useUpdateOrderItems } from '@/hooks/use-service-orders'
+import { useUpdateOrderItems, useRegisterOrderPayment } from '@/hooks/use-service-orders'
 import { useServices } from '@/hooks/use-services'
+import { useActivePaymentMethods } from '@/hooks/use-payment-methods'
 import type { ServiceOrder, ServiceOrderItemInput } from '@/lib/validations/service-order'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { formatBRL } from './client-utils'
@@ -27,8 +28,11 @@ export function OrderItemsDialog({ order, onClose }: Props) {
 
 function ItemsForm({ order, onClose }: { order: ServiceOrder; onClose: () => void }) {
   const updateItems = useUpdateOrderItems()
+  const registerPayment = useRegisterOrderPayment()
   const { data: services = [] } = useServices()
+  const { data: paymentMethods = [] } = useActivePaymentMethods()
   const activeServices = services.filter(s => s.ativo)
+  const canPay = order.status !== 'concluido' && order.status !== 'cancelado'
 
   const [items, setItems] = useState<ServiceOrderItemInput[]>(
     (order.items ?? []).map(i => ({
@@ -49,6 +53,46 @@ function ItemsForm({ order, onClose }: { order: ServiceOrder; onClose: () => voi
   const valorDesconto = descontoPercentual > 0 ? (subtotal * descontoPercentual) / 100 : descontoValor
   const novoTotal = Math.max(0, subtotal - valorDesconto)
   const abaixoDoPago = novoTotal < pago
+  // A rota de pagamento valida o saldo contra o valor_total já salvo no
+  // banco — se o usuário mexeu em itens/desconto nesta mesma sessão do
+  // diálogo sem salvar ainda, o saldo exibido aqui (calculado do novoTotal
+  // não salvo) ficaria dessincronizado do que o backend aceita. Em vez de
+  // arriscar uma rejeição confusa, o bloco de pagamento só aparece quando
+  // não há edição pendente de itens/desconto.
+  const hasUnsavedChanges = Math.abs(novoTotal - (Number(order.valor_total) || 0)) > 0.01
+  const saldoRestante = Math.max(0, (Number(order.valor_total) || 0) - pago)
+
+  const [paymentValor, setPaymentValor] = useState(saldoRestante)
+  const [paymentMethodId, setPaymentMethodId] = useState('')
+
+  // Mantém a sugestão de valor acompanhando o saldo enquanto o usuário não
+  // tiver digitado nada diferente — assim que ele editar o campo, para de
+  // seguir o saldo automaticamente (senão o valor digitado "pularia" a cada
+  // mudança de item/desconto). Mesmo já editado manualmente, nunca deixa o
+  // valor ficar acima do saldo atual — sem isso, se o saldo encolher depois
+  // (ex: outra aba/dispositivo registrou um pagamento), o botão "Registrar"
+  // ficaria preso desabilitado sem explicação visível para o usuário.
+  const [paymentValorTouched, setPaymentValorTouched] = useState(false)
+  useEffect(() => {
+    if (!paymentValorTouched) setPaymentValor(saldoRestante)
+    else setPaymentValor(v => Math.min(v, saldoRestante))
+  }, [saldoRestante, paymentValorTouched])
+
+  const registerOrderPayment = async () => {
+    if (paymentValor <= 0 || paymentValor > saldoRestante) return
+    try {
+      await registerPayment.mutateAsync({
+        id: order.id,
+        valor: paymentValor,
+        payment_method_id: paymentMethodId || undefined,
+      })
+      // Fecha o diálogo em vez de deixar aberto: `order` é uma prop fixa (o
+      // snapshot de quando o diálogo abriu), não re-busca sozinha — "Já pago"/
+      // saldo continuariam mostrando o valor antigo, arriscando um segundo
+      // registro em cima do saldo já quitado antes do usuário perceber
+      onClose()
+    } catch { /* o hook já mostra o erro */ }
+  }
 
   // Se alterar quantidade/valor unitário de um item, recalcula o valor_total dele
   const updateItem = (index: number, patch: Partial<ServiceOrderItemInput>) => {
@@ -184,6 +228,41 @@ function ItemsForm({ order, onClose }: { order: ServiceOrder; onClose: () => voi
         <p className="rounded-lg border border-red-600/30 bg-red-600/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-400">
           O novo total não pode ficar menor que o valor já pago ({formatBRL(pago)}). Ajuste o desconto ou os serviços.
         </p>
+      )}
+
+      {canPay && hasUnsavedChanges && saldoRestante > 0 && (
+        <p className="rounded-lg border border-amber-600/30 bg-amber-600/10 px-3 py-2 text-[13px] text-amber-700 dark:text-amber-400">
+          Salve as alterações de serviços/desconto antes de registrar um pagamento.
+        </p>
+      )}
+
+      {canPay && !hasUnsavedChanges && saldoRestante > 0 && (
+        <div className="space-y-2.5 rounded-xl border border-border px-4 py-3">
+          <p className="flex items-center gap-1.5 text-sm font-medium"><Wallet className="h-4 w-4 text-[#C8714A]" aria-hidden="true" />Registrar pagamento</p>
+          <p className="text-[12.5px] text-muted-foreground">Saldo em aberto: {formatBRL(saldoRestante)}. Use para lançar um adiantamento ou quitar agora, sem concluir a ordem.</p>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="block text-xs font-medium text-muted-foreground">
+              Valor
+              <input type="number" min={0} max={saldoRestante} step={1} value={paymentValor || ''}
+                onChange={(e) => { setPaymentValorTouched(true); setPaymentValor(Math.max(0, Number(e.target.value) || 0)) }}
+                onWheel={(e) => e.currentTarget.blur()}
+                placeholder="0,00"
+                className={`${field} mt-1.5 w-32 text-foreground`} />
+            </label>
+            <label className="block min-w-[160px] flex-1 text-xs font-medium text-muted-foreground">
+              Forma de pagamento
+              <select value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)} className={`${field} mt-1.5`}>
+                <option value="">Selecione...</option>
+                {paymentMethods.map((pm) => <option key={pm.id} value={pm.id}>{pm.name}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={registerOrderPayment}
+              disabled={registerPayment.isPending || paymentValor <= 0 || paymentValor > saldoRestante || !paymentMethodId}
+              className="cli-ghost shrink-0" style={{ minHeight: 44 }}>
+              {registerPayment.isPending ? 'Registrando...' : 'Registrar'}
+            </button>
+          </div>
+        </div>
       )}
 
       <div className="flex gap-2 pt-1">

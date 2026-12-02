@@ -388,6 +388,7 @@ export default function AjudaPage() {
               <H3>Editando os serviços de uma ordem já criada</H3>
               <P>Na ficha da ordem, clique em <strong>Editar</strong> ao lado de “Serviços” para adicionar, remover ou ajustar quantidade, valor e desconto. O total é recalculado na hora.</P>
               <Note warn title="Atenção">Só é possível editar os serviços enquanto a ordem está <strong>pendente</strong> ou <strong>em andamento</strong>. Depois de concluída (já com pagamento ou estoque lançado) ou cancelada, os itens ficam travados. O novo total também não pode ficar menor que o valor já pago.</Note>
+              <P>Nessa mesma tela, se houver saldo em aberto, aparece um bloco para <strong>registrar um pagamento</strong> — útil quando a cliente quer adiantar ou quitar antes da ordem ficar pronta, sem precisar concluí-la. Basta informar o valor e a forma de pagamento.</P>
 
               <H3>Editando a embalagem de uma ordem já criada</H3>
               <P>Do mesmo jeito, clique em <strong>Editar</strong> ao lado de “Embalagem” na ficha da ordem para adicionar ou remover embalagens. Se “Somar valor da embalagem ao total” estiver ligado, o total da ordem é recalculado na hora, com a mesma regra de não poder ficar menor que o valor já pago.</P>

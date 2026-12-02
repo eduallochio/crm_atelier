@@ -134,6 +134,40 @@ export function useUpdateOrderItems() {
   })
 }
 
+export function useRegisterOrderPayment() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, valor, payment_method_id, observacoes }: {
+      id: string
+      valor: number
+      payment_method_id?: string
+      observacoes?: string
+    }) => {
+      const res = await fetch(`/api/orders/${id}/payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valor, payment_method_id, observacoes }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || 'Erro ao registrar pagamento')
+      return data as { id: string; valor_pago: number; status_pagamento: string }
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['service-orders'] })
+      queryClient.invalidateQueries({ queryKey: ['service-order', variables.id] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] })
+      queryClient.invalidateQueries({ queryKey: ['cashier-sessions'] })
+      queryClient.invalidateQueries({ queryKey: ['cashier-movements'] })
+      queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      toast.success('Pagamento registrado!')
+    },
+    onError: (error: Error) => {
+      toast.error(getErrorMessage(error))
+    },
+  })
+}
+
 /**
  * Substitui as embalagens de uma OS já lançada. Se embalagem_soma_total
  * estiver ligado, o backend recalcula valor_total — ver PUT
