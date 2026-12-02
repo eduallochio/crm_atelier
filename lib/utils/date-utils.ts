@@ -1,3 +1,17 @@
+/**
+ * Formata uma data "pura" (coluna `date` do Postgres, sem hora/fuso — ex:
+ * data_prevista de OS) como dd/MM/yyyy. NUNCA usar `new Date(dateOnlyString)`
+ * pra isso: o JS interpreta "2026-12-15" como meia-noite UTC, e ao formatar
+ * no fuso local (Brasil, UTC-3) ela volta para 14/12 às 21h — um dia a menos.
+ * Extrai os dígitos direto da string, sem nunca instanciar Date.
+ */
+export function formatDateOnly(value: string | null | undefined): string {
+  if (!value) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (!m) return ''
+  return `${m[3]}/${m[2]}/${m[1]}`
+}
+
 export function getRelativeTime(date: string | Date): string {
   const now = new Date()
   const then = new Date(date)

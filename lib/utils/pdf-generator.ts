@@ -2,6 +2,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { formatDateOnly } from '@/lib/utils/date-utils'
 import type { ServiceOrder } from '@/lib/validations/service-order'
 
 export function generateOrderPDF(order: ServiceOrder, organizationName: string = 'Meu Atelier') {
@@ -73,7 +74,7 @@ export function generateOrderPDF(order: ServiceOrder, organizationName: string =
   if (order.data_prevista) {
     yPosition += 7
     doc.text(
-      `Data Prevista: ${format(new Date(order.data_prevista), 'dd/MM/yyyy', { locale: ptBR })}`,
+      `Data Prevista: ${formatDateOnly(order.data_prevista)}`,
       margin + 5,
       yPosition
     )

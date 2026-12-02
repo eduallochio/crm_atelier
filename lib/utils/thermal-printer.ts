@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { formatDateOnly } from '@/lib/utils/date-utils'
 import type { ServiceOrder } from '@/lib/validations/service-order'
 
 export interface OrganizationData {
@@ -180,7 +181,7 @@ export function generateThermalPDF(order: ServiceOrder, organizationName: string
   addKeyValue('Status:', statusLabels[order.status])
 
   if (order.data_prevista) {
-    addKeyValue('Previsão:', format(new Date(order.data_prevista), 'dd/MM/yyyy', { locale: ptBR }))
+    addKeyValue('Previsão:', formatDateOnly(order.data_prevista))
   }
 
   if (mostrarHorarioRetirada && order.hora_retirada) {
@@ -507,7 +508,7 @@ export function generateThermalPreview(order: ServiceOrder, organizationName: st
         <div style="font-weight: bold; margin-bottom: 4px;">INFORMAÇÕES</div>
         <div style="margin-left: 4px; font-size: 11px;">
           <div>Status: ${statusLabels[order.status]}</div>
-          ${order.data_prevista ? `<div>Previsão: ${format(new Date(order.data_prevista), 'dd/MM/yyyy', { locale: ptBR })}</div>` : ''}
+          ${order.data_prevista ? `<div>Previsão: ${formatDateOnly(order.data_prevista)}</div>` : ''}
           ${mostrarHorarioRetirada && order.hora_retirada ? `<div>Retirada: ${escapeHtml(order.hora_retirada)}</div>` : ''}
           ${order.data_conclusao ? `<div>Conclusão: ${format(new Date(order.data_conclusao), 'dd/MM/yyyy', { locale: ptBR })}</div>` : ''}
           ${order.forma_pagamento ? `<div>Pagamento: ${escapeHtml(order.forma_pagamento)}</div>` : '<div style="color: #999;">Pagamento: Não informado</div>'}
@@ -698,7 +699,7 @@ export function generateWhatsAppText(order: ServiceOrder, organizationName: stri
   lines.push(`*INFORMAÇÕES*`)
   lines.push(`Status: ${statusLabels[order.status]}`)
   if (order.data_prevista) {
-    lines.push(`Previsão: ${format(new Date(order.data_prevista), 'dd/MM/yyyy', { locale: ptBR })}`)
+    lines.push(`Previsão: ${formatDateOnly(order.data_prevista)}`)
   }
   if (mostrarHorarioRetirada && order.hora_retirada) {
     lines.push(`Retirada: ${order.hora_retirada}`)
