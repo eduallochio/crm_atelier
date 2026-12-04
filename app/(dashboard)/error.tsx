@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { reloadOnChunkLoadError } from '@/components/error-boundary'
 
 export default function DashboardError({
   error,
@@ -13,6 +14,7 @@ export default function DashboardError({
 }) {
   useEffect(() => {
     if (error.message?.startsWith('NEXT_')) return
+    if (reloadOnChunkLoadError(error)) return
     fetch('/api/admin/errors', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

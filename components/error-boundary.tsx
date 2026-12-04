@@ -53,6 +53,39 @@ function captureHydrationContext(): Record<string, unknown> {
   }
 }
 
+// ChunkLoadError acontece quando a página já estava aberta no navegador e um
+// deploy novo substituiu os arquivos estáticos (o hash do chunk antigo não
+// existe mais no CDN) — não é um bug de lógica, é esperado em qualquer app
+// com build versionada. Um reload real (não o reset() do error.tsx, que só
+// re-renderiza o React Server Component sem buscar os assets de novo) busca
+// a build atual e resolve sozinho, sem o usuário precisar descobrir isso.
+export function isChunkLoadError(error: Error): boolean {
+  return error.name === 'ChunkLoadError' || /Failed to load chunk|Loading chunk .* failed/.test(error.message)
+}
+
+const CHUNK_RELOAD_KEY = 'chunk-load-error-reload-at'
+const CHUNK_RELOAD_COOLDOWN_MS = 10_000
+
+/**
+ * Recarrega a página uma vez ao detectar ChunkLoadError. Guarda o horário do
+ * último reload em sessionStorage para nunca entrar em loop — se o erro
+ * persistir mesmo depois do reload (CDN realmente fora do ar, não só build
+ * trocada), desiste e deixa a tela de erro normal aparecer.
+ */
+export function reloadOnChunkLoadError(error: Error): boolean {
+  if (!isChunkLoadError(error)) return false
+  try {
+    const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0)
+    if (Date.now() - lastReload < CHUNK_RELOAD_COOLDOWN_MS) return false
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()))
+  } catch {
+    // sessionStorage indisponível (modo privado/bloqueado) — recarrega mesmo
+    // assim, sem a proteção contra loop
+  }
+  window.location.reload()
+  return true
+}
+
 async function reportError(error: Error, componentStack?: string, errorType = 'boundary', extra?: Record<string, unknown>) {
   try {
     const isHydrationError = /Minified React error #418|Hydration failed/.test(error.message)
@@ -100,6 +133,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     if (error.message === 'NEXT_REDIRECT' || error.message?.startsWith('NEXT_')) return
+    if (reloadOnChunkLoadError(error)) return
     reportError(error, info.componentStack ?? undefined, 'boundary')
   }
 

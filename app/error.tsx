@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import { reloadOnChunkLoadError } from '@/components/error-boundary'
 
 export default function Error({
   error,
@@ -13,6 +14,7 @@ export default function Error({
   useEffect(() => {
     // Ignora erros internos do Next.js
     if (error.message?.startsWith('NEXT_')) return
+    if (reloadOnChunkLoadError(error)) return
     fetch('/api/admin/errors', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
