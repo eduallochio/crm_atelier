@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Loader2, FileText } from 'lucide-react'
 import { useEffect } from 'react'
+import { DEFAULT_ORDEM_PRONTA_TEXTO } from '@/components/dashboard/order-utils'
 
 export function NotificationSettingsForm() {
   const { data: settings, isLoading, error } = useNotificationSettings()
@@ -33,6 +34,7 @@ export function NotificationSettingsForm() {
       order_reminder_days: 1,
       ordem_aviso_ativo: false,
       ordem_aviso_texto: '',
+      ordem_pronta_texto: '',
     },
   })
 
@@ -52,6 +54,7 @@ export function NotificationSettingsForm() {
         order_reminder_days: settings.order_reminder_days,
         ordem_aviso_ativo: !!settings.ordem_aviso_ativo,
         ordem_aviso_texto: settings.ordem_aviso_texto || '',
+        ordem_pronta_texto: settings.ordem_pronta_texto || '',
       })
     }
   }, [settings, form])
@@ -293,6 +296,35 @@ export function NotificationSettingsForm() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Mensagem de WhatsApp ao avisar que a OS está pronta */}
+        <div className="pt-4 border-t">
+          <div className="flex items-center gap-2 mb-1">
+            <FileText className="h-4 w-4 text-muted-foreground" />
+            <h3 className="text-md font-medium">Mensagem de OS Concluída</h3>
+          </div>
+          <p className="text-xs text-muted-foreground mb-3">
+            Enviada pelo botão &quot;Avisar que está pronta&quot;. Use <code>{'{cliente}'}</code> e <code>{'{numero}'}</code> para inserir o nome da cliente e o número da ordem. Deixe em branco para usar a mensagem padrão.
+          </p>
+          <div className="space-y-2">
+            <Label htmlFor="ordem_pronta_texto">Mensagem</Label>
+            <Textarea
+              id="ordem_pronta_texto"
+              placeholder={DEFAULT_ORDEM_PRONTA_TEXTO}
+              rows={6}
+              maxLength={1000}
+              {...form.register('ordem_pronta_texto')}
+            />
+            <div className="flex items-center justify-between">
+              {form.formState.errors.ordem_pronta_texto && (
+                <p className="text-sm text-red-500">{form.formState.errors.ordem_pronta_texto.message}</p>
+              )}
+              <p className="text-xs text-muted-foreground ml-auto">
+                {(watchedValues.ordem_pronta_texto ?? '').length}/1000
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="flex justify-end pt-4">

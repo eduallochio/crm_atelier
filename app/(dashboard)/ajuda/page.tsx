@@ -301,6 +301,7 @@ export default function AjudaPage() {
                 Logo abaixo das entregas ficam as ordens <strong>concluídas nos últimos 14 dias</strong>. Em cada uma, <strong>Avisar</strong> abre o WhatsApp com a mensagem de que a peça está pronta, e depois o botão passa a mostrar “Avisada hoje” (lembrado neste navegador). Se ainda houver saldo, <strong>Receber</strong> registra o pagamento.
               </P>
               <Note>Ao concluir uma ordem que ainda tem saldo, o sistema pergunta se a cliente já pagou, igual à tela de Ordens (veja a seção 5).</Note>
+              <Note>O texto dessa mensagem pode ser personalizado em Configurações → Notificações, usando <code>{'{cliente}'}</code> e <code>{'{numero}'}</code> para inserir o nome da cliente e o número da ordem automaticamente.</Note>
             </section>
 
             {/* 3. Clientes */}
@@ -541,7 +542,7 @@ export default function AjudaPage() {
                   ['Usuários', 'Quem acessa o sistema e o cargo de cada pessoa: Administrador ou Membro.'],
                   ['Financeiro', 'Formas de pagamento aceitas, chave PIX e taxas.'],
                   ['Ordens de serviço', 'Prefixo e número inicial, status inicial, campos obrigatórios, prazo padrão, o campo de horário de retirada e a taxa de urgência de entrega (ambos plano Pro), impressora e se a logo da empresa aparece na impressão.'],
-                  ['Notificações', 'Lembretes para você e a mensagem padrão das ordens.'],
+                  ['Notificações', 'Lembretes para você, a mensagem padrão das ordens e a mensagem de WhatsApp enviada quando avisa que a OS está pronta.'],
                   ['Sistema', 'Formato de data e moeda, caixa e os módulos ligados, como o controle de estoque.'],
                   ['Assinatura', 'O seu plano, o uso dos recursos, o upgrade e a data da próxima renovação.'],
                 ].map(([t, d]) => (

@@ -74,15 +74,22 @@ export function sendOrderWhatsApp(o: ServiceOrder, orgName = 'Meu Atelier', dest
   window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank')
 }
 
-/** avisa a cliente que a ordem está pronta para retirada (mesmo texto de antes) */
-export function notifyOrderReady(o: ServiceOrder) {
+// Texto usado quando a organização não personalizou a mensagem em
+// Configurações → Notificações (ordem_pronta_texto vazio). {cliente} e
+// {numero} são as mesmas variáveis aceitas no texto personalizado.
+export const DEFAULT_ORDEM_PRONTA_TEXTO =
+  `Olá {cliente}!\n\n` +
+  `Temos uma ótima notícia!\n\n` +
+  `Sua ordem de serviço *{numero}* foi concluída e está pronta para retirada!\n\n` +
+  `Aguardamos seu contato para combinar a entrega.\n\n` +
+  `Qualquer dúvida, estamos à disposição!`
+
+/** avisa a cliente que a ordem está pronta para retirada, com o texto personalizável em Configurações → Notificações */
+export function notifyOrderReady(o: ServiceOrder, template?: string | null) {
   const tel = phoneOf(o)
   if (!tel) return
-  const msg =
-    `Olá ${o.client?.nome}!\n\n` +
-    `Temos uma ótima notícia!\n\n` +
-    `Sua ordem de serviço *${numeroOS(o.numero)}* foi concluída e está pronta para retirada!\n\n` +
-    `Aguardamos seu contato para combinar a entrega.\n\n` +
-    `Qualquer dúvida, estamos à disposição!`
+  const msg = (template?.trim() || DEFAULT_ORDEM_PRONTA_TEXTO)
+    .replaceAll('{cliente}', o.client?.nome ?? '')
+    .replaceAll('{numero}', numeroOS(o.numero))
   window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, '_blank')
 }

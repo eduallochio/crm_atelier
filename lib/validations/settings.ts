@@ -57,6 +57,7 @@ export const notificationSettingsSchema = z.object({
   order_reminder_days: z.number().int().min(0).max(30),
   ordem_aviso_ativo: z.boolean(),
   ordem_aviso_texto: z.string().max(1000, 'Máximo de 1000 caracteres').optional().or(z.literal('')),
+  ordem_pronta_texto: z.string().max(1000, 'Máximo de 1000 caracteres').optional().or(z.literal('')),
 })
 
 export const orderSettingsSchema = z.object({

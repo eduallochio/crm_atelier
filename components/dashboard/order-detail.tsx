@@ -11,7 +11,7 @@ import {
 import { toast } from 'sonner'
 import { useDeleteServiceOrder, useUpdateServiceOrder } from '@/hooks/use-service-orders'
 import { useCreateOrderNote, useOrderHistory, useOrderNotes } from '@/hooks/use-order-notes'
-import { useOrganizationSettings, useSystemPreferences, useOrderSettings } from '@/hooks/use-settings'
+import { useOrganizationSettings, useSystemPreferences, useOrderSettings, useNotificationSettings } from '@/hooks/use-settings'
 import { useActivePaymentMethods } from '@/hooks/use-payment-methods'
 import { generateThermalPDF, loadLogoAsDataUrl } from '@/lib/utils/thermal-printer'
 import type { ServiceOrder, ServiceOrderHistory, ServiceOrderNote } from '@/lib/validations/service-order'
@@ -54,6 +54,7 @@ export function OrderDetail({ order, onConclude, onDeleted, onBack }: Props) {
   const queryClient = useQueryClient()
   const deleteOrder = useDeleteServiceOrder()
   const { data: org } = useOrganizationSettings()
+  const { data: notifSettings } = useNotificationSettings()
   const { data: systemPrefs } = useSystemPreferences()
   const { data: orderSettings } = useOrderSettings()
   const { data: paymentMethods = [] } = useActivePaymentMethods()
@@ -126,7 +127,7 @@ export function OrderDetail({ order, onConclude, onDeleted, onBack }: Props) {
     order.status === 'pendente' ? { label: 'Iniciar', icon: Play, run: () => setStatus('em_andamento') }
     : order.status === 'em_andamento' ? { label: 'Concluir', icon: Check, run: () => setStatus('concluido') }
     : isToReceive(order) ? { label: 'Registrar pagamento', icon: Banknote, run: () => onConclude(order) }
-    : order.status === 'concluido' && tel ? { label: 'Avisar que está pronta', icon: Send, run: () => notifyOrderReady(order) }
+    : order.status === 'concluido' && tel ? { label: 'Avisar que está pronta', icon: Send, run: () => notifyOrderReady(order, notifSettings?.ordem_pronta_texto) }
     : cancelada ? { label: 'Reabrir ordem', icon: RotateCcw, run: () => setStatus('pendente') }
     : null
 
@@ -213,7 +214,7 @@ export function OrderDetail({ order, onConclude, onDeleted, onBack }: Props) {
               <Eye className="mr-2 h-4 w-4" aria-hidden="true" /> Visualizar comprovante
             </DropdownMenuItem>
             {order.status === 'concluido' && tel && primary?.label !== 'Avisar que está pronta' && (
-              <DropdownMenuItem onSelect={() => notifyOrderReady(order)} className="cursor-pointer">
+              <DropdownMenuItem onSelect={() => notifyOrderReady(order, notifSettings?.ordem_pronta_texto)} className="cursor-pointer">
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" /> Avisar que está pronta
               </DropdownMenuItem>
             )}

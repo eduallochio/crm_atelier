@@ -78,6 +78,8 @@ export interface NotificationSettings {
   // Aviso padrão nas OS
   ordem_aviso_ativo: boolean
   ordem_aviso_texto?: string
+  // Mensagem de WhatsApp ao avisar que a OS está pronta
+  ordem_pronta_texto?: string
   updated_at: string
 }
 

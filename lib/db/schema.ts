@@ -542,6 +542,10 @@ export const orgNotificationSettings = pgTable('org_notification_settings', {
   orderReminderDays:         integer('order_reminder_days').notNull().default(1),
   ordemAvisoAtivo:           boolean('ordem_aviso_ativo').notNull().default(false),
   ordemAvisoTexto:           text('ordem_aviso_texto'),
+  // Mensagem de WhatsApp enviada ao avisar que a OS está pronta para retirada
+  // (botão "Avisar que está pronta") — null usa o texto padrão embutido no
+  // código (ver notifyOrderReady em components/dashboard/order-utils.ts)
+  ordemProntaTexto:          text('ordem_pronta_texto'),
   updatedAt:                 timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Banknote, Check, MessageCircle } from 'lucide-react'
 import type { ServiceOrder } from '@/lib/validations/service-order'
+import { useNotificationSettings } from '@/hooks/use-settings'
 import { formatBRL } from './client-utils'
 import { isToReceive, notifyOrderReady, numeroOS, saldoOf } from './order-utils'
 import { OrderPaymentDialog } from './order-payment-dialog'
@@ -37,6 +38,7 @@ export function ReadyOrders({ orders, isLoading }: { orders: ServiceOrder[]; isL
   const [notified, setNotified] = useState<Record<string, string>>({})
   useEffect(() => { setNotified(readNotified()) }, [])
   const [paying, setPaying] = useState<ServiceOrder | null>(null)
+  const { data: notifSettings } = useNotificationSettings()
 
   const { list, total } = useMemo(() => {
     const done = orders
@@ -48,8 +50,8 @@ export function ReadyOrders({ orders, isLoading }: { orders: ServiceOrder[]; isL
   }, [orders])
 
   const avisar = (o: ServiceOrder) => {
-    if (!o.client?.telefone) { notifyOrderReady(o); return } // mostra o aviso de "sem telefone"
-    notifyOrderReady(o)
+    if (!o.client?.telefone) { notifyOrderReady(o, notifSettings?.ordem_pronta_texto); return } // mostra o aviso de "sem telefone"
+    notifyOrderReady(o, notifSettings?.ordem_pronta_texto)
     const next = { ...notified, [o.id]: new Date().toISOString() }
     // guarda só os últimos 200 avisos para não crescer sem fim
     const trimmed = Object.fromEntries(Object.entries(next).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 200))

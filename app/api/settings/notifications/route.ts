@@ -19,6 +19,7 @@ const DEFAULTS = {
   order_reminder_days:         1,
   ordem_aviso_ativo:           false,
   ordem_aviso_texto:           null as string | null,
+  ordem_pronta_texto:          null as string | null,
 }
 
 function mapRow(row: {
@@ -37,6 +38,7 @@ function mapRow(row: {
   orderReminderDays: number
   ordemAvisoAtivo: boolean
   ordemAvisoTexto: string | null
+  ordemProntaTexto: string | null
   updatedAt: Date | null
 }) {
   return {
@@ -55,6 +57,7 @@ function mapRow(row: {
     order_reminder_days:         row.orderReminderDays,
     ordem_aviso_ativo:           row.ordemAvisoAtivo,
     ordem_aviso_texto:           row.ordemAvisoTexto,
+    ordem_pronta_texto:          row.ordemProntaTexto,
     updated_at:                  row.updatedAt,
   }
 }
@@ -118,6 +121,7 @@ export async function PUT(request: Request) {
       orderReminderDays:         body.order_reminder_days    ?? 1,
       ordemAvisoAtivo:           !!body.ordem_aviso_ativo,
       ordemAvisoTexto:           body.ordem_aviso_texto || null,
+      ordemProntaTexto:          body.ordem_pronta_texto || null,
     }
 
     await db
@@ -139,6 +143,7 @@ export async function PUT(request: Request) {
           orderReminderDays:         values.orderReminderDays,
           ordemAvisoAtivo:           values.ordemAvisoAtivo,
           ordemAvisoTexto:           values.ordemAvisoTexto,
+          ordemProntaTexto:          values.ordemProntaTexto,
           updatedAt:                 new Date(),
         },
       })
