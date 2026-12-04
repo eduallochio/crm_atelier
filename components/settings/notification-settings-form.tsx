@@ -34,7 +34,7 @@ export function NotificationSettingsForm() {
       order_reminder_days: 1,
       ordem_aviso_ativo: false,
       ordem_aviso_texto: '',
-      ordem_pronta_texto: '',
+      ordem_pronta_texto: DEFAULT_ORDEM_PRONTA_TEXTO,
     },
   })
 
@@ -54,7 +54,7 @@ export function NotificationSettingsForm() {
         order_reminder_days: settings.order_reminder_days,
         ordem_aviso_ativo: !!settings.ordem_aviso_ativo,
         ordem_aviso_texto: settings.ordem_aviso_texto || '',
-        ordem_pronta_texto: settings.ordem_pronta_texto || '',
+        ordem_pronta_texto: settings.ordem_pronta_texto || DEFAULT_ORDEM_PRONTA_TEXTO,
       })
     }
   }, [settings, form])
@@ -63,7 +63,14 @@ export function NotificationSettingsForm() {
 
   const onSubmit = (data: NotificationSettingsInput) => {
     if (settings?.organization_id) {
-      updateSettings.mutate({ ...data, organization_id: settings.organization_id })
+      // O campo vem preenchido com o texto padrão para o usuário editar em
+      // cima dele (mais fácil que escrever do zero) — mas salvar o padrão
+      // literal no banco "congelaria" essa organização nele, perdendo
+      // qualquer atualização futura do texto padrão no código. Só persiste
+      // quando o usuário realmente mudou o texto; se ficou igual ao padrão,
+      // grava vazio (notifyOrderReady já cai no padrão quando vazio).
+      const ordem_pronta_texto = data.ordem_pronta_texto === DEFAULT_ORDEM_PRONTA_TEXTO ? '' : data.ordem_pronta_texto
+      updateSettings.mutate({ ...data, ordem_pronta_texto, organization_id: settings.organization_id })
     }
   }
 
@@ -305,13 +312,21 @@ export function NotificationSettingsForm() {
             <h3 className="text-md font-medium">Mensagem de OS Concluída</h3>
           </div>
           <p className="text-xs text-muted-foreground mb-3">
-            Enviada pelo botão &quot;Avisar que está pronta&quot;. Use <code>{'{cliente}'}</code> e <code>{'{numero}'}</code> para inserir o nome da cliente e o número da ordem. Deixe em branco para usar a mensagem padrão.
+            Enviada pelo botão &quot;Avisar que está pronta&quot;. Use <code>{'{cliente}'}</code> e <code>{'{numero}'}</code> para inserir o nome da cliente e o número da ordem.
           </p>
           <div className="space-y-2">
-            <Label htmlFor="ordem_pronta_texto">Mensagem</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="ordem_pronta_texto">Mensagem</Label>
+              <button
+                type="button"
+                className="text-xs text-muted-foreground underline hover:text-foreground"
+                onClick={() => form.setValue('ordem_pronta_texto', DEFAULT_ORDEM_PRONTA_TEXTO, { shouldDirty: true })}
+              >
+                Restaurar padrão
+              </button>
+            </div>
             <Textarea
               id="ordem_pronta_texto"
-              placeholder={DEFAULT_ORDEM_PRONTA_TEXTO}
               rows={6}
               maxLength={1000}
               {...form.register('ordem_pronta_texto')}
