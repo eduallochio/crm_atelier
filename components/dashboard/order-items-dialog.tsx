@@ -142,7 +142,7 @@ function ItemsForm({ order, onClose }: { order: ServiceOrder; onClose: () => voi
   const field = 'h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-[#C8714A] focus:ring-3 focus:ring-[#C8714A]/15'
 
   return (
-    <DialogContent className="w-[calc(100vw-2rem)] max-w-xl rounded-xl p-6">
+    <DialogContent className="w-[calc(100vw-2rem)] max-w-xl max-h-[90vh] overflow-y-auto rounded-xl p-6">
       <DialogHeader>
         <DialogTitle className="font-serif-display text-[26px] font-normal leading-tight">
           Editar serviços <span className="text-muted-foreground">{numeroOS(order.numero)}</span>
@@ -150,31 +150,31 @@ function ItemsForm({ order, onClose }: { order: ServiceOrder; onClose: () => voi
         <DialogDescription>Ajuste os serviços, quantidades e valores desta ordem.</DialogDescription>
       </DialogHeader>
 
-      <div className="max-h-[50vh] space-y-2 overflow-y-auto pr-1">
+      <div className="space-y-2">
         {items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Nenhum serviço adicionado.</p>
         ) : (
           items.map((item, index) => (
-            <div key={index} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5">
-              <div className="min-w-0 flex-1">
+            <div key={index} className="flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2.5">
+              <div className="min-w-0 flex-1 basis-full sm:basis-auto">
                 <p className="truncate text-sm font-medium">{item.service_nome}</p>
               </div>
               <input
                 type="number" min={1} value={item.quantidade}
                 onChange={(e) => updateItem(index, { quantidade: Math.max(1, Number(e.target.value) || 1) })}
                 onWheel={(e) => e.currentTarget.blur()}
-                className="h-9 w-16 rounded-md border border-border bg-background px-2 text-center text-sm outline-none focus:border-[#C8714A]"
+                className="h-9 w-14 min-w-0 rounded-md border border-border bg-background px-2 text-center text-sm outline-none focus:border-[#C8714A]"
                 aria-label={`Quantidade de ${item.service_nome}`}
               />
               <input
                 type="number" min={0} step="any" value={item.valor_unitario}
                 onChange={(e) => updateItem(index, { valor_unitario: Math.max(0, Number(e.target.value) || 0) })}
                 onWheel={(e) => e.currentTarget.blur()}
-                className="h-9 w-24 rounded-md border border-border bg-background px-2 text-sm outline-none focus:border-[#C8714A]"
+                className="h-9 w-20 min-w-0 rounded-md border border-border bg-background px-2 text-sm outline-none focus:border-[#C8714A]"
                 aria-label={`Valor unitário de ${item.service_nome}`}
               />
-              <span className="w-20 shrink-0 text-right text-sm font-semibold tabular-nums">{formatBRL(item.valor_total)}</span>
-              <button type="button" onClick={() => removeItem(index)} className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-red-600/10 hover:text-red-600" aria-label={`Remover ${item.service_nome}`}>
+              <span className="shrink-0 text-right text-sm font-semibold tabular-nums">{formatBRL(item.valor_total)}</span>
+              <button type="button" onClick={() => removeItem(index)} className="ml-auto shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-red-600/10 hover:text-red-600 sm:ml-0" aria-label={`Remover ${item.service_nome}`}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -240,28 +240,28 @@ function ItemsForm({ order, onClose }: { order: ServiceOrder; onClose: () => voi
         <div className="space-y-2.5 rounded-xl border border-border px-4 py-3">
           <p className="flex items-center gap-1.5 text-sm font-medium"><Wallet className="h-4 w-4 text-[#C8714A]" aria-hidden="true" />Registrar pagamento</p>
           <p className="text-[12.5px] text-muted-foreground">Saldo em aberto: {formatBRL(saldoRestante)}. Use para lançar um adiantamento ou quitar agora, sem concluir a ordem.</p>
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="grid gap-2 sm:grid-cols-[7rem_1fr]">
             <label className="block text-xs font-medium text-muted-foreground">
               Valor
               <input type="number" min={0} max={saldoRestante} step={1} value={paymentValor || ''}
                 onChange={(e) => { setPaymentValorTouched(true); setPaymentValor(Math.max(0, Number(e.target.value) || 0)) }}
                 onWheel={(e) => e.currentTarget.blur()}
                 placeholder="0,00"
-                className={`${field} mt-1.5 w-32 text-foreground`} />
+                className={`${field} mt-1.5 text-foreground`} />
             </label>
-            <label className="block min-w-[160px] flex-1 text-xs font-medium text-muted-foreground">
+            <label className="block text-xs font-medium text-muted-foreground">
               Forma de pagamento
               <select value={paymentMethodId} onChange={(e) => setPaymentMethodId(e.target.value)} className={`${field} mt-1.5`}>
                 <option value="">Selecione...</option>
                 {paymentMethods.map((pm) => <option key={pm.id} value={pm.id}>{pm.name}</option>)}
               </select>
             </label>
-            <button type="button" onClick={registerOrderPayment}
-              disabled={registerPayment.isPending || paymentValor <= 0 || paymentValor > saldoRestante || !paymentMethodId}
-              className="cli-ghost shrink-0" style={{ minHeight: 44 }}>
-              {registerPayment.isPending ? 'Registrando...' : 'Registrar'}
-            </button>
           </div>
+          <button type="button" onClick={registerOrderPayment}
+            disabled={registerPayment.isPending || paymentValor <= 0 || paymentValor > saldoRestante || !paymentMethodId}
+            className="cli-ghost w-full justify-center" style={{ minHeight: 44 }}>
+            {registerPayment.isPending ? 'Registrando...' : 'Registrar'}
+          </button>
         </div>
       )}
 
