@@ -23,6 +23,7 @@ interface Organization {
   avg_order_value: number | null
   products_count: number
   stock_entries_count: number
+  time_to_activation_days: number | null
   mrr: number
 }
 
@@ -79,6 +80,18 @@ export function OrganizationTable({
     return { text: `${days}d atrás`, className: 'text-red-600 dark:text-red-400 font-medium' }
   }
 
+  // Tempo até a primeira ativação — ao contrário de "última atividade",
+  // aqui MENOS dias é melhor (ativou rápido), então a cor inverte: verde
+  // pra rápido, vermelho pra demorado. null = nunca ativou (usage_level
+  // já mostra isso) — "—" neutro, não um falso "0 dias".
+  const timeToActivationLabel = (days: number | null) => {
+    if (days === null) return { text: '—', className: 'text-gray-400 dark:text-gray-500' }
+    if (days === 0) return { text: 'No mesmo dia', className: 'text-green-600 dark:text-green-400' }
+    if (days <= 3) return { text: `${days}d`, className: 'text-green-600 dark:text-green-400' }
+    if (days <= 14) return { text: `${days}d`, className: 'text-yellow-600 dark:text-yellow-400' }
+    return { text: `${days}d`, className: 'text-red-600 dark:text-red-400 font-medium' }
+  }
+
   // null = nenhuma OS elegível (sem OS, ou só canceladas) — mostrar neutro
   // em vez de "0%", que pareceria desempenho ruim em vez de "sem dados".
   const completionRateLabel = (rate: number | null) => {
@@ -93,7 +106,7 @@ export function OrganizationTable({
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800 flex gap-6">
-          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 14, 14, 20].map((w, i) => (
+          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 14, 14, 14, 20].map((w, i) => (
             <Skeleton key={i} className={`h-3 w-${w}`} />
           ))}
         </div>
@@ -221,6 +234,12 @@ export function OrganizationTable({
                       {orgStockUsage(org.plan, org.products_count, org.stock_entries_count)}
                     </dd>
                   </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500 dark:text-gray-400">Ativação</dt>
+                    <dd className={timeToActivationLabel(org.time_to_activation_days).className}>
+                      {timeToActivationLabel(org.time_to_activation_days).text}
+                    </dd>
+                  </div>
                 </dl>
 
                 <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -283,6 +302,9 @@ export function OrganizationTable({
                 Estoque
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Ativação
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Cadastro
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -343,6 +365,9 @@ export function OrganizationTable({
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
                   {orgStockUsage(org.plan, org.products_count, org.stock_entries_count)}
+                </td>
+                <td className={`px-6 py-4 text-sm ${timeToActivationLabel(org.time_to_activation_days).className}`}>
+                  {timeToActivationLabel(org.time_to_activation_days).text}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                   {orgCreatedAt(org.created_at)}

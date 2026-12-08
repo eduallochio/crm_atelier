@@ -72,7 +72,21 @@ export async function GET() {
             COALESCE((SELECT max(data_abertura)  FROM org_cashier_sessions WHERE organization_id = o.id), '1970-01-01')
           ),
           '1970-01-01'
-        ) AS "lastActivityAt"
+        ) AS "lastActivityAt",
+        -- Primeira atividade real (mesmos 3 sinais do usage_level: OS,
+        -- pagamento ou caixa) — usa data_abertura da OS, não data_conclusao,
+        -- já que o que marca "começou a operar" é a criação, não a conclusão.
+        -- LEAST() é o espelho do GREATEST() acima: aqui o fallback precisa
+        -- ser uma data FUTURA ('9999-12-31'), não passada, senão o próprio
+        -- fallback sempre "ganharia" do LEAST() por ser o menor valor.
+        NULLIF(
+          LEAST(
+            COALESCE((SELECT min(data_abertura)  FROM org_service_orders WHERE organization_id = o.id), '9999-12-31'),
+            COALESCE((SELECT min(data_transacao) FROM org_transactions   WHERE organization_id = o.id), '9999-12-31'),
+            COALESCE((SELECT min(data_abertura)  FROM org_cashier_sessions WHERE organization_id = o.id), '9999-12-31')
+          ),
+          '9999-12-31'
+        ) AS "firstActivityAt"
       FROM organizations o
       LEFT JOIN profiles             p  ON p.organization_id  = o.id
       LEFT JOIN org_clients          c  ON c.organization_id  = o.id
@@ -125,6 +139,16 @@ export async function GET() {
       const productsCount = Number(row.productsCount ?? 0)
       const stockEntriesCount = Number(row.stockEntriesCount ?? 0)
 
+      // Time-to-activation: dias entre o cadastro da organização e a
+      // primeira atividade real. null quando nunca houve nenhuma — igual
+      // aos outros campos de atividade, usageLevel já cobre esse caso.
+      // Math.max(0, ...) pela mesma razão das outras colunas de dias: a
+      // primeira atividade pode ter sido registrada minutos antes do
+      // created_at por imprecisão de relógio entre tabelas.
+      const timeToActivationDays = row.firstActivityAt
+        ? Math.max(0, Math.floor((new Date(row.firstActivityAt).getTime() - new Date(row.createdAt).getTime()) / (1000 * 60 * 60 * 24)))
+        : null
+
       return {
         id:                        row.id,
         name:                      row.name,
@@ -141,6 +165,7 @@ export async function GET() {
         avg_order_value:           avgOrderValue,
         products_count:            productsCount,
         stock_entries_count:       stockEntriesCount,
+        time_to_activation_days:   timeToActivationDays,
         mrr:                       planPrices[row.plan] ?? 0,
       }
     })
