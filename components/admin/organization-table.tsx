@@ -1,8 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { MoreHorizontal, Eye, Edit } from 'lucide-react'
+import { MoreHorizontal, Eye, Edit, ChevronDown, ChevronUp } from 'lucide-react'
 import Link from 'next/link'
 import { PlanBadge, StateBadge, UsageBadge } from './subscription-badge'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,22 @@ export function OrganizationTable({
   selectedOrgs,
   onSelectOrgs,
 }: OrganizationTableProps) {
+  // Desktop: Ticket Médio/Estoque/Ativação são úteis mas secundárias —
+  // ficam escondidas por padrão pra não empurrar "Ações" pra fora da vista
+  // inicial. Mobile já prioriza por padrão no card (ver expandedMobileCards
+  // abaixo); esse toggle é só da tabela.
+  const [showExtraColumns, setShowExtraColumns] = useState(false)
+  const [expandedMobileCards, setExpandedMobileCards] = useState<Set<string>>(new Set())
+
+  const toggleMobileCard = (id: string) => {
+    setExpandedMobileCards((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   const toggleSelectAll = () => {
     if (selectedOrgs.length === organizations.length) {
       onSelectOrgs([])
@@ -106,7 +123,7 @@ export function OrganizationTable({
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800 flex gap-6">
-          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 14, 14, 14, 20].map((w, i) => (
+          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 20].map((w, i) => (
             <Skeleton key={i} className={`h-3 w-${w}`} />
           ))}
         </div>
@@ -195,23 +212,9 @@ export function OrganizationTable({
                   <UsageBadge usage={org.usage_level} />
                 </div>
 
+                {/* 4 sinais mais diretos de risco de abandono, sempre visíveis
+                    sem precisar expandir — o resto é contexto complementar */}
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Usuários</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">{org.users_count}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Clientes</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">{org.clients_count}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">OS</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">{org.orders_count}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">MRR</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">{orgMrr(org.mrr)}</dd>
-                  </div>
                   <div className="flex justify-between">
                     <dt className="text-gray-500 dark:text-gray-400">Últ. atividade</dt>
                     <dd className={lastActivityLabel(org.days_since_last_activity).className}>
@@ -219,30 +222,63 @@ export function OrganizationTable({
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Conclusão de OS</dt>
-                    <dd className={completionRateLabel(org.completion_rate).className}>
-                      {completionRateLabel(org.completion_rate).text}
-                    </dd>
+                    <dt className="text-gray-500 dark:text-gray-400">Clientes</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">{org.clients_count}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Ticket médio</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">{orgAvgOrderValue(org.avg_order_value)}</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Estoque</dt>
-                    <dd className="font-medium text-gray-900 dark:text-white">
-                      {orgStockUsage(org.plan, org.products_count, org.stock_entries_count)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500 dark:text-gray-400">Ativação</dt>
-                    <dd className={timeToActivationLabel(org.time_to_activation_days).className}>
-                      {timeToActivationLabel(org.time_to_activation_days).text}
-                    </dd>
+                    <dt className="text-gray-500 dark:text-gray-400">MRR</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">{orgMrr(org.mrr)}</dd>
                   </div>
                 </dl>
 
-                <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                {expandedMobileCards.has(org.id) && (
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">Usuários</dt>
+                      <dd className="font-medium text-gray-900 dark:text-white">{org.users_count}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">OS</dt>
+                      <dd className="font-medium text-gray-900 dark:text-white">{org.orders_count}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">Conclusão de OS</dt>
+                      <dd className={completionRateLabel(org.completion_rate).className}>
+                        {completionRateLabel(org.completion_rate).text}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">Ticket médio</dt>
+                      <dd className="font-medium text-gray-900 dark:text-white">{orgAvgOrderValue(org.avg_order_value)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">Estoque</dt>
+                      <dd className="font-medium text-gray-900 dark:text-white">
+                        {orgStockUsage(org.plan, org.products_count, org.stock_entries_count)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">Ativação</dt>
+                      <dd className={timeToActivationLabel(org.time_to_activation_days).className}>
+                        {timeToActivationLabel(org.time_to_activation_days).text}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => toggleMobileCard(org.id)}
+                  className="mt-2 flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                >
+                  {expandedMobileCards.has(org.id) ? (
+                    <>Ver menos <ChevronUp className="h-3.5 w-3.5" /></>
+                  ) : (
+                    <>Ver mais detalhes <ChevronDown className="h-3.5 w-3.5" /></>
+                  )}
+                </button>
+
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
                   Cadastro: {orgCreatedAt(org.created_at)}
                 </p>
               </div>
@@ -252,7 +288,21 @@ export function OrganizationTable({
       </div>
 
       {/* Desktop/tablet: tabela tradicional */}
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden md:block">
+        <div className="flex items-center justify-end border-b border-gray-200 px-6 py-2 dark:border-gray-800">
+          <button
+            type="button"
+            onClick={() => setShowExtraColumns((v) => !v)}
+            className="flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            {showExtraColumns ? (
+              <>Ocultar colunas extras <ChevronUp className="h-3.5 w-3.5" /></>
+            ) : (
+              <>Mostrar mais colunas (Ticket médio, Estoque, Ativação) <ChevronDown className="h-3.5 w-3.5" /></>
+            )}
+          </button>
+        </div>
+        <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
             <tr>
@@ -295,19 +345,23 @@ export function OrganizationTable({
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Conclusão OS
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Ticket Médio
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Estoque
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Ativação
-              </th>
+              {showExtraColumns && (
+                <>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Ticket Médio
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Estoque
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Ativação
+                  </th>
+                </>
+              )}
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Cadastro
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              <th className="sticky right-0 z-10 bg-gray-50 px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider shadow-[-4px_0_4px_-2px_rgba(0,0,0,0.05)] dark:bg-gray-800 dark:text-gray-400">
                 Ações
               </th>
             </tr>
@@ -316,7 +370,7 @@ export function OrganizationTable({
             {organizations.map((org) => (
               <tr
                 key={org.id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                className="group hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
                 <td className="px-6 py-4">
                   <input
@@ -360,19 +414,23 @@ export function OrganizationTable({
                 <td className={`px-6 py-4 text-sm ${completionRateLabel(org.completion_rate).className}`}>
                   {completionRateLabel(org.completion_rate).text}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                  {orgAvgOrderValue(org.avg_order_value)}
-                </td>
-                <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                  {orgStockUsage(org.plan, org.products_count, org.stock_entries_count)}
-                </td>
-                <td className={`px-6 py-4 text-sm ${timeToActivationLabel(org.time_to_activation_days).className}`}>
-                  {timeToActivationLabel(org.time_to_activation_days).text}
-                </td>
+                {showExtraColumns && (
+                  <>
+                    <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                      {orgAvgOrderValue(org.avg_order_value)}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                      {orgStockUsage(org.plan, org.products_count, org.stock_entries_count)}
+                    </td>
+                    <td className={`px-6 py-4 text-sm ${timeToActivationLabel(org.time_to_activation_days).className}`}>
+                      {timeToActivationLabel(org.time_to_activation_days).text}
+                    </td>
+                  </>
+                )}
                 <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                   {orgCreatedAt(org.created_at)}
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="sticky right-0 z-10 bg-white px-6 py-4 text-right shadow-[-4px_0_4px_-2px_rgba(0,0,0,0.05)] group-hover:bg-gray-50 dark:bg-gray-900 dark:group-hover:bg-gray-800">
                   <div className="flex items-center justify-end gap-2">
                     <Button variant="ghost" size="sm" asChild>
                       <Link href={`/admin/organizations/${org.id}`}>
@@ -391,6 +449,7 @@ export function OrganizationTable({
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Footer com paginação */}
