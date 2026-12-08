@@ -4,7 +4,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { MoreHorizontal, Eye, Edit } from 'lucide-react'
 import Link from 'next/link'
-import { PlanBadge, StateBadge } from './subscription-badge'
+import { PlanBadge, StateBadge, UsageBadge } from './subscription-badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -17,6 +17,7 @@ interface Organization {
   users_count: number
   clients_count: number
   orders_count: number
+  usage_level: 'active' | 'setup_only' | 'no_activity'
   mrr: number
 }
 
@@ -58,7 +59,7 @@ export function OrganizationTable({
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800 flex gap-6">
-          {[32, 20, 16, 12, 14, 14, 20].map((w, i) => (
+          {[32, 20, 16, 16, 12, 14, 14, 20].map((w, i) => (
             <Skeleton key={i} className={`h-3 w-${w}`} />
           ))}
         </div>
@@ -68,6 +69,7 @@ export function OrganizationTable({
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-5 w-14 rounded-full" />
             <Skeleton className="h-5 w-16 rounded-full" />
+            <Skeleton className="h-5 w-20 rounded-full" />
             <Skeleton className="h-4 w-10" />
             <Skeleton className="h-4 w-10" />
             <Skeleton className="h-4 w-10" />
@@ -143,6 +145,7 @@ export function OrganizationTable({
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <PlanBadge plan={org.plan} />
                   <StateBadge state={org.state} />
+                  <UsageBadge usage={org.usage_level} />
                 </div>
 
                 <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -197,6 +200,9 @@ export function OrganizationTable({
                 Status
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Uso
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Usuários
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -242,6 +248,9 @@ export function OrganizationTable({
                 </td>
                 <td className="px-6 py-4">
                   <StateBadge state={org.state} />
+                </td>
+                <td className="px-6 py-4">
+                  <UsageBadge usage={org.usage_level} />
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
                   {org.users_count}

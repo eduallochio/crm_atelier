@@ -21,7 +21,18 @@ export async function GET() {
       planPrices[p.slug] = parseFloat(p.price) || 0
     }
 
-    // Busca contagens via JOIN + GROUP BY (evita N+1 correlated subqueries)
+    // Contagens de usuários/clientes/OS via JOIN + GROUP BY, padrão já
+    // existente antes desta mudança (evita N+1 correlated subqueries) — se
+    // o volume de clientes/OS por organização crescer muito, o mesmo risco
+    // de produto cartesiano descrito abaixo passa a valer pra esses 3 JOINs
+    // também, e a mesma solução (subquery correlacionada) deve ser aplicada.
+    // transactionsCount/cashierSessionsCount usam subquery correlacionada em
+    // vez de mais 2 LEFT JOIN na mesma query: testado direto em produção, 5
+    // LEFT JOINs sem filtro multiplicavam linhas o bastante para estourar o
+    // espaço de disco temporário do Postgres ("No space left on device" em
+    // pgsql_tmp) antes de chegar ao GROUP BY. Subquery correlacionada evita
+    // esse produto cartesiano por completo — mesmo padrão já usado em
+    // lib/campaigns/reengagement.ts e low-usage.ts por essa mesma razão.
     const rawResult = await db.execute(drizzleSql`
       SELECT
         o.id,
@@ -31,27 +42,49 @@ export async function GET() {
         o.created_at          AS "createdAt",
         COUNT(DISTINCT p.id)::int  AS "usersCount",
         COUNT(DISTINCT c.id)::int  AS "clientsCount",
-        COUNT(DISTINCT so.id)::int AS "ordersCount"
+        COUNT(DISTINCT so.id)::int AS "ordersCount",
+        (SELECT count(*) FROM org_transactions t      WHERE t.organization_id  = o.id)::int AS "transactionsCount",
+        (SELECT count(*) FROM org_cashier_sessions cs WHERE cs.organization_id = o.id)::int AS "cashierSessionsCount"
       FROM organizations o
-      LEFT JOIN profiles          p  ON p.organization_id = o.id
-      LEFT JOIN org_clients       c  ON c.organization_id = o.id
-      LEFT JOIN org_service_orders so ON so.organization_id = o.id
+      LEFT JOIN profiles             p  ON p.organization_id  = o.id
+      LEFT JOIN org_clients          c  ON c.organization_id  = o.id
+      LEFT JOIN org_service_orders   so ON so.organization_id = o.id
       GROUP BY o.id, o.name, o.plan, o.subscription_status, o.created_at
       ORDER BY o.created_at DESC
     `)
     const rows: any[] = Array.isArray(rawResult) ? rawResult : (rawResult as any).rows ?? []
 
-    const result = rows.map((row) => ({
-      id:            row.id,
-      name:          row.name,
-      plan:          row.plan,
-      state:         (row.subscriptionStatus === 'inactive' ? 'active' : row.subscriptionStatus) ?? 'active',
-      created_at:    row.createdAt,
-      users_count:   Number(row.usersCount ?? 0),
-      clients_count: Number(row.clientsCount ?? 0),
-      orders_count:  Number(row.ordersCount ?? 0),
-      mrr:           planPrices[row.plan] ?? 0,
-    }))
+    const result = rows.map((row) => {
+      const clientsCount = Number(row.clientsCount ?? 0)
+      const ordersCount = Number(row.ordersCount ?? 0)
+      const transactionsCount = Number(row.transactionsCount ?? 0)
+      const cashierSessionsCount = Number(row.cashierSessionsCount ?? 0)
+
+      // "Em uso" = pelo menos um sinal de operação real (OS, pagamento ou
+      // caixa) — "só cadastro" é quem cadastrou cliente mas nunca operou de
+      // fato; "sem atividade" nem isso. São problemas diferentes (abandono
+      // total vs. fricção em usar de verdade), por isso 3 estados em vez de
+      // um booleano. usersCount não entra aqui: o trigger de signup sempre
+      // cria 1 profile, então seria sempre >0 e não distinguiria nada
+      // (mesma razão de orgServices ficar de fora — o mesmo trigger semeia
+      // 6 serviços padrão em toda organização nova, ver comentário em
+      // lib/campaigns/reengagement.ts).
+      const hasRealActivity = ordersCount > 0 || transactionsCount > 0 || cashierSessionsCount > 0
+      const usageLevel = hasRealActivity ? 'active' : clientsCount > 0 ? 'setup_only' : 'no_activity'
+
+      return {
+        id:            row.id,
+        name:          row.name,
+        plan:          row.plan,
+        state:         (row.subscriptionStatus === 'inactive' ? 'active' : row.subscriptionStatus) ?? 'active',
+        created_at:    row.createdAt,
+        users_count:   Number(row.usersCount ?? 0),
+        clients_count: clientsCount,
+        orders_count:  ordersCount,
+        usage_level:   usageLevel,
+        mrr:           planPrices[row.plan] ?? 0,
+      }
+    })
 
     return NextResponse.json(result)
   } catch (error) {

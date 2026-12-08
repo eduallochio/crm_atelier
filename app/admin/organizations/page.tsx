@@ -17,6 +17,7 @@ interface Organization {
   users_count: number
   clients_count: number
   orders_count: number
+  usage_level: 'active' | 'setup_only' | 'no_activity'
   mrr: number
 }
 
@@ -28,6 +29,7 @@ export default function OrganizationsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [planFilter, setPlanFilter] = useState<string>('all')
   const [stateFilter, setStateFilter] = useState<string>('all')
+  const [usageFilter, setUsageFilter] = useState<string>('all')
   const [selectedOrgs, setSelectedOrgs] = useState<string[]>([])
 
   const fetchOrganizations = useCallback(async () => {
@@ -55,7 +57,8 @@ export default function OrganizationsPage() {
     const matchesSearch = org.name.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesPlan = planFilter === 'all' || org.plan === planFilter
     const matchesState = stateFilter === 'all' || org.state === stateFilter
-    return matchesSearch && matchesPlan && matchesState
+    const matchesUsage = usageFilter === 'all' || org.usage_level === usageFilter
+    return matchesSearch && matchesPlan && matchesState && matchesUsage
   })
 
   const handleSendEmail = async (subject: string, message: string) => {
@@ -71,12 +74,13 @@ export default function OrganizationsPage() {
     const selectedOrgData = organizations.filter((org) => selectedOrgs.includes(org.id))
     
     // Criar CSV
-    const headers = ['ID', 'Nome', 'Plano', 'Status', 'Usuários', 'Clientes', 'OS', 'MRR', 'Cadastro']
+    const headers = ['ID', 'Nome', 'Plano', 'Status', 'Uso', 'Usuários', 'Clientes', 'OS', 'MRR', 'Cadastro']
     const rows = selectedOrgData.map((org) => [
       org.id,
       org.name,
       org.plan,
       org.state,
+      org.usage_level,
       org.users_count.toString(),
       org.clients_count.toString(),
       org.orders_count.toString(),
@@ -122,7 +126,7 @@ export default function OrganizationsPage() {
 
       {/* Filtros e Busca */}
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           {/* Busca */}
           <div className="md:col-span-2">
             <div className="relative">
@@ -163,6 +167,20 @@ export default function OrganizationsPage() {
               <option value="trial">Trial</option>
               <option value="cancelled">Cancelado</option>
               <option value="suspended">Suspenso</option>
+            </select>
+          </div>
+
+          {/* Filtro por Uso real */}
+          <div>
+            <select
+              value={usageFilter}
+              onChange={(e) => setUsageFilter(e.target.value)}
+              className="w-full h-10 px-3 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+            >
+              <option value="all">Todos os níveis de uso</option>
+              <option value="active">Em uso</option>
+              <option value="setup_only">Só cadastro</option>
+              <option value="no_activity">Sem atividade</option>
             </select>
           </div>
         </div>

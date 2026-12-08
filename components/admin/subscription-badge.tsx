@@ -47,3 +47,26 @@ export function StateBadge({ state }: StateBadgeProps) {
     </Badge>
   )
 }
+
+interface UsageBadgeProps {
+  usage: 'active' | 'setup_only' | 'no_activity'
+}
+
+const usageStyles: Record<string, string> = {
+  active:      'border-green-300  dark:border-green-700  bg-green-100  dark:bg-green-950  text-green-700  dark:text-green-400',
+  setup_only:  'border-yellow-300 dark:border-yellow-700 bg-yellow-100 dark:bg-yellow-950 text-yellow-700 dark:text-yellow-400',
+  no_activity: 'border-gray-300   dark:border-gray-700   bg-gray-100   dark:bg-gray-800   text-gray-700   dark:text-gray-300',
+}
+
+const usageLabels: Record<string, string> = {
+  active: 'Em uso', setup_only: 'Só cadastro', no_activity: 'Sem atividade',
+}
+
+/** Classifica se a organização só cadastrou (clientes/serviços) ou se já operou de verdade (OS, pagamento ou caixa) */
+export function UsageBadge({ usage }: UsageBadgeProps) {
+  return (
+    <Badge variant="outline" className={cn(usageStyles[usage] ?? usageStyles.no_activity)}>
+      {usageLabels[usage] ?? usage}
+    </Badge>
+  )
+}
