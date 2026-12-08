@@ -51,6 +51,12 @@ export async function GET() {
         -- (mesmo motivo da taxa de conclusão: cancelada não reflete venda
         -- real). NULL quando não há nenhuma OS elegível.
         (SELECT avg(valor_total) FROM org_service_orders WHERE organization_id = o.id AND status != 'cancelado') AS "avgOrderValue",
+        -- Estoque é Pro+, então não entra no usage_level (misturaria com
+        -- Free, que nunca teria esse sinal) — só informativo. products_count
+        -- = cadastro de produto; stock_entries_count = movimentação real
+        -- (entrada de nota/compra), sinal mais forte que só cadastrar.
+        (SELECT count(*) FROM org_products      WHERE organization_id = o.id)::int AS "productsCount",
+        (SELECT count(*) FROM org_stock_entries WHERE organization_id = o.id)::int AS "stockEntriesCount",
         -- Última atividade real (OS, pagamento ou caixa) — mesmo padrão de
         -- greatest() + subquery correlacionada já usado em low-usage.ts.
         -- coalesce(..., '1970-01-01') em cada termo é obrigatório: GREATEST()
@@ -116,6 +122,9 @@ export async function GET() {
       // qualquer outro campo numeric — Number() obrigatório (CLAUDE.md).
       const avgOrderValue = row.avgOrderValue !== null ? Number(row.avgOrderValue) : null
 
+      const productsCount = Number(row.productsCount ?? 0)
+      const stockEntriesCount = Number(row.stockEntriesCount ?? 0)
+
       return {
         id:                        row.id,
         name:                      row.name,
@@ -130,6 +139,8 @@ export async function GET() {
         days_since_last_activity:  daysSinceLastActivity,
         completion_rate:           completionRate,
         avg_order_value:           avgOrderValue,
+        products_count:            productsCount,
+        stock_entries_count:       stockEntriesCount,
         mrr:                       planPrices[row.plan] ?? 0,
       }
     })
