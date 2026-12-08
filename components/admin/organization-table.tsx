@@ -19,6 +19,7 @@ interface Organization {
   orders_count: number
   usage_level: 'active' | 'setup_only' | 'no_activity'
   days_since_last_activity: number | null
+  completion_rate: number | null
   mrr: number
 }
 
@@ -67,11 +68,21 @@ export function OrganizationTable({
     return { text: `${days}d atrás`, className: 'text-red-600 dark:text-red-400 font-medium' }
   }
 
+  // null = nenhuma OS elegível (sem OS, ou só canceladas) — mostrar neutro
+  // em vez de "0%", que pareceria desempenho ruim em vez de "sem dados".
+  const completionRateLabel = (rate: number | null) => {
+    if (rate === null) return { text: '—', className: 'text-gray-400 dark:text-gray-500' }
+    const pct = `${Math.round(rate * 100)}%`
+    if (rate >= 0.7) return { text: pct, className: 'text-green-600 dark:text-green-400' }
+    if (rate >= 0.4) return { text: pct, className: 'text-yellow-600 dark:text-yellow-400' }
+    return { text: pct, className: 'text-red-600 dark:text-red-400 font-medium' }
+  }
+
   if (loading) {
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800 flex gap-6">
-          {[32, 20, 16, 16, 12, 14, 14, 14, 20].map((w, i) => (
+          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 20].map((w, i) => (
             <Skeleton key={i} className={`h-3 w-${w}`} />
           ))}
         </div>
@@ -183,6 +194,12 @@ export function OrganizationTable({
                       {lastActivityLabel(org.days_since_last_activity).text}
                     </dd>
                   </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500 dark:text-gray-400">Conclusão de OS</dt>
+                    <dd className={completionRateLabel(org.completion_rate).className}>
+                      {completionRateLabel(org.completion_rate).text}
+                    </dd>
+                  </div>
                 </dl>
 
                 <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -236,6 +253,9 @@ export function OrganizationTable({
                 Últ. atividade
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Conclusão OS
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Cadastro
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -287,6 +307,9 @@ export function OrganizationTable({
                 </td>
                 <td className={`px-6 py-4 text-sm ${lastActivityLabel(org.days_since_last_activity).className}`}>
                   {lastActivityLabel(org.days_since_last_activity).text}
+                </td>
+                <td className={`px-6 py-4 text-sm ${completionRateLabel(org.completion_rate).className}`}>
+                  {completionRateLabel(org.completion_rate).text}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                   {orgCreatedAt(org.created_at)}

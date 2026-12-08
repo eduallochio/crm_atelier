@@ -45,6 +45,8 @@ export async function GET() {
         COUNT(DISTINCT so.id)::int AS "ordersCount",
         (SELECT count(*) FROM org_transactions t      WHERE t.organization_id  = o.id)::int AS "transactionsCount",
         (SELECT count(*) FROM org_cashier_sessions cs WHERE cs.organization_id = o.id)::int AS "cashierSessionsCount",
+        (SELECT count(*) FROM org_service_orders WHERE organization_id = o.id AND status = 'concluido')::int AS "ordersConcludedCount",
+        (SELECT count(*) FROM org_service_orders WHERE organization_id = o.id AND status = 'cancelado')::int  AS "ordersCancelledCount",
         -- Última atividade real (OS, pagamento ou caixa) — mesmo padrão de
         -- greatest() + subquery correlacionada já usado em low-usage.ts.
         -- coalesce(..., '1970-01-01') em cada termo é obrigatório: GREATEST()
@@ -96,6 +98,16 @@ export async function GET() {
         ? Math.floor((Date.now() - new Date(row.lastActivityAt).getTime()) / (1000 * 60 * 60 * 24))
         : null
 
+      // Taxa de conclusão = concluídas / (total - canceladas). Cancelada é
+      // um desfecho válido (cliente desistiu), não "travada no funil" —
+      // contá-la no denominador penalizaria quem cancela corretamente.
+      // null (em vez de 0%) quando não há nenhuma OS elegível, pra UI não
+      // mostrar "0%" como se fosse baixo desempenho.
+      const ordersConcludedCount = Number(row.ordersConcludedCount ?? 0)
+      const ordersCancelledCount = Number(row.ordersCancelledCount ?? 0)
+      const ordersEligibleCount = ordersCount - ordersCancelledCount
+      const completionRate = ordersEligibleCount > 0 ? ordersConcludedCount / ordersEligibleCount : null
+
       return {
         id:                        row.id,
         name:                      row.name,
@@ -108,6 +120,7 @@ export async function GET() {
         usage_level:               usageLevel,
         last_activity_at:          row.lastActivityAt,
         days_since_last_activity:  daysSinceLastActivity,
+        completion_rate:           completionRate,
         mrr:                       planPrices[row.plan] ?? 0,
       }
     })
