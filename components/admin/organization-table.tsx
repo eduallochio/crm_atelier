@@ -18,6 +18,7 @@ interface Organization {
   clients_count: number
   orders_count: number
   usage_level: 'active' | 'setup_only' | 'no_activity'
+  days_since_last_activity: number | null
   mrr: number
 }
 
@@ -55,11 +56,22 @@ export function OrganizationTable({
   const orgMrr = (mrr: number) => (mrr > 0 ? `R$ ${mrr.toFixed(2)}` : '-')
   const orgCreatedAt = (createdAt: string) => (createdAt ? format(new Date(createdAt), 'dd/MM/yyyy', { locale: ptBR }) : '—')
 
+  // Cor de alerta progressiva: mais tempo sem atividade = mais vermelho.
+  // Nunca ativou (days === null) é um problema diferente, já coberto pelo
+  // badge "Sem atividade"/"Só cadastro" — aqui mostramos neutro.
+  const lastActivityLabel = (days: number | null) => {
+    if (days === null) return { text: '—', className: 'text-gray-400 dark:text-gray-500' }
+    if (days === 0) return { text: 'Hoje', className: 'text-green-600 dark:text-green-400' }
+    if (days <= 7) return { text: `${days}d atrás`, className: 'text-green-600 dark:text-green-400' }
+    if (days <= 30) return { text: `${days}d atrás`, className: 'text-yellow-600 dark:text-yellow-400' }
+    return { text: `${days}d atrás`, className: 'text-red-600 dark:text-red-400 font-medium' }
+  }
+
   if (loading) {
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800 flex gap-6">
-          {[32, 20, 16, 16, 12, 14, 14, 20].map((w, i) => (
+          {[32, 20, 16, 16, 12, 14, 14, 14, 20].map((w, i) => (
             <Skeleton key={i} className={`h-3 w-${w}`} />
           ))}
         </div>
@@ -165,6 +177,12 @@ export function OrganizationTable({
                     <dt className="text-gray-500 dark:text-gray-400">MRR</dt>
                     <dd className="font-medium text-gray-900 dark:text-white">{orgMrr(org.mrr)}</dd>
                   </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500 dark:text-gray-400">Últ. atividade</dt>
+                    <dd className={lastActivityLabel(org.days_since_last_activity).className}>
+                      {lastActivityLabel(org.days_since_last_activity).text}
+                    </dd>
+                  </div>
                 </dl>
 
                 <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -215,6 +233,9 @@ export function OrganizationTable({
                 MRR
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Últ. atividade
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Cadastro
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -263,6 +284,9 @@ export function OrganizationTable({
                 </td>
                 <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
                   {orgMrr(org.mrr)}
+                </td>
+                <td className={`px-6 py-4 text-sm ${lastActivityLabel(org.days_since_last_activity).className}`}>
+                  {lastActivityLabel(org.days_since_last_activity).text}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                   {orgCreatedAt(org.created_at)}

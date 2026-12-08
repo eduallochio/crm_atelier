@@ -44,7 +44,23 @@ export async function GET() {
         COUNT(DISTINCT c.id)::int  AS "clientsCount",
         COUNT(DISTINCT so.id)::int AS "ordersCount",
         (SELECT count(*) FROM org_transactions t      WHERE t.organization_id  = o.id)::int AS "transactionsCount",
-        (SELECT count(*) FROM org_cashier_sessions cs WHERE cs.organization_id = o.id)::int AS "cashierSessionsCount"
+        (SELECT count(*) FROM org_cashier_sessions cs WHERE cs.organization_id = o.id)::int AS "cashierSessionsCount",
+        -- Última atividade real (OS, pagamento ou caixa) — mesmo padrão de
+        -- greatest() + subquery correlacionada já usado em low-usage.ts.
+        -- coalesce(..., '1970-01-01') em cada termo é obrigatório: GREATEST()
+        -- retorna NULL se QUALQUER argumento for NULL, então sem isso uma org
+        -- com OS mas sem transação (comum) perderia a data por inteiro.
+        -- NULLIF volta a NULL só quando os 4 termos empatam em 1970 (nenhuma
+        -- atividade de fato).
+        NULLIF(
+          GREATEST(
+            COALESCE((SELECT max(data_abertura)  FROM org_service_orders WHERE organization_id = o.id), '1970-01-01'),
+            COALESCE((SELECT max(data_conclusao) FROM org_service_orders WHERE organization_id = o.id), '1970-01-01'),
+            COALESCE((SELECT max(data_transacao) FROM org_transactions   WHERE organization_id = o.id), '1970-01-01'),
+            COALESCE((SELECT max(data_abertura)  FROM org_cashier_sessions WHERE organization_id = o.id), '1970-01-01')
+          ),
+          '1970-01-01'
+        ) AS "lastActivityAt"
       FROM organizations o
       LEFT JOIN profiles             p  ON p.organization_id  = o.id
       LEFT JOIN org_clients          c  ON c.organization_id  = o.id
@@ -72,17 +88,27 @@ export async function GET() {
       const hasRealActivity = ordersCount > 0 || transactionsCount > 0 || cashierSessionsCount > 0
       const usageLevel = hasRealActivity ? 'active' : clientsCount > 0 ? 'setup_only' : 'no_activity'
 
+      // Dias desde a última atividade real — null quando nunca houve
+      // nenhuma (usageLevel já cobre esse caso). Serve pra distinguir quem
+      // parou de usar recentemente de quem parou há meses, coisa que o
+      // usage_level (foto do momento) não mostra.
+      const daysSinceLastActivity = row.lastActivityAt
+        ? Math.floor((Date.now() - new Date(row.lastActivityAt).getTime()) / (1000 * 60 * 60 * 24))
+        : null
+
       return {
-        id:            row.id,
-        name:          row.name,
-        plan:          row.plan,
-        state:         (row.subscriptionStatus === 'inactive' ? 'active' : row.subscriptionStatus) ?? 'active',
-        created_at:    row.createdAt,
-        users_count:   Number(row.usersCount ?? 0),
-        clients_count: clientsCount,
-        orders_count:  ordersCount,
-        usage_level:   usageLevel,
-        mrr:           planPrices[row.plan] ?? 0,
+        id:                        row.id,
+        name:                      row.name,
+        plan:                      row.plan,
+        state:                     (row.subscriptionStatus === 'inactive' ? 'active' : row.subscriptionStatus) ?? 'active',
+        created_at:                row.createdAt,
+        users_count:               Number(row.usersCount ?? 0),
+        clients_count:             clientsCount,
+        orders_count:              ordersCount,
+        usage_level:               usageLevel,
+        last_activity_at:          row.lastActivityAt,
+        days_since_last_activity:  daysSinceLastActivity,
+        mrr:                       planPrices[row.plan] ?? 0,
       }
     })
 
