@@ -47,6 +47,10 @@ export async function GET() {
         (SELECT count(*) FROM org_cashier_sessions cs WHERE cs.organization_id = o.id)::int AS "cashierSessionsCount",
         (SELECT count(*) FROM org_service_orders WHERE organization_id = o.id AND status = 'concluido')::int AS "ordersConcludedCount",
         (SELECT count(*) FROM org_service_orders WHERE organization_id = o.id AND status = 'cancelado')::int  AS "ordersCancelledCount",
+        -- Ticket médio = média de valor_total das OS, excluindo canceladas
+        -- (mesmo motivo da taxa de conclusão: cancelada não reflete venda
+        -- real). NULL quando não há nenhuma OS elegível.
+        (SELECT avg(valor_total) FROM org_service_orders WHERE organization_id = o.id AND status != 'cancelado') AS "avgOrderValue",
         -- Última atividade real (OS, pagamento ou caixa) — mesmo padrão de
         -- greatest() + subquery correlacionada já usado em low-usage.ts.
         -- coalesce(..., '1970-01-01') em cada termo é obrigatório: GREATEST()
@@ -95,7 +99,7 @@ export async function GET() {
       // parou de usar recentemente de quem parou há meses, coisa que o
       // usage_level (foto do momento) não mostra.
       const daysSinceLastActivity = row.lastActivityAt
-        ? Math.floor((Date.now() - new Date(row.lastActivityAt).getTime()) / (1000 * 60 * 60 * 24))
+        ? Math.max(0, Math.floor((Date.now() - new Date(row.lastActivityAt).getTime()) / (1000 * 60 * 60 * 24)))
         : null
 
       // Taxa de conclusão = concluídas / (total - canceladas). Cancelada é
@@ -105,8 +109,12 @@ export async function GET() {
       // mostrar "0%" como se fosse baixo desempenho.
       const ordersConcludedCount = Number(row.ordersConcludedCount ?? 0)
       const ordersCancelledCount = Number(row.ordersCancelledCount ?? 0)
-      const ordersEligibleCount = ordersCount - ordersCancelledCount
+      const ordersEligibleCount = Math.max(0, ordersCount - ordersCancelledCount)
       const completionRate = ordersEligibleCount > 0 ? ordersConcludedCount / ordersEligibleCount : null
+
+      // avg() do Postgres sobre numeric retorna string via Drizzle, igual
+      // qualquer outro campo numeric — Number() obrigatório (CLAUDE.md).
+      const avgOrderValue = row.avgOrderValue !== null ? Number(row.avgOrderValue) : null
 
       return {
         id:                        row.id,
@@ -121,6 +129,7 @@ export async function GET() {
         last_activity_at:          row.lastActivityAt,
         days_since_last_activity:  daysSinceLastActivity,
         completion_rate:           completionRate,
+        avg_order_value:           avgOrderValue,
         mrr:                       planPrices[row.plan] ?? 0,
       }
     })

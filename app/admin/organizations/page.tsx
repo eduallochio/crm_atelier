@@ -20,6 +20,7 @@ interface Organization {
   usage_level: 'active' | 'setup_only' | 'no_activity'
   days_since_last_activity: number | null
   completion_rate: number | null
+  avg_order_value: number | null
   mrr: number
 }
 
@@ -76,7 +77,7 @@ export default function OrganizationsPage() {
     const selectedOrgData = organizations.filter((org) => selectedOrgs.includes(org.id))
     
     // Criar CSV
-    const headers = ['ID', 'Nome', 'Plano', 'Status', 'Uso', 'Usuários', 'Clientes', 'OS', 'MRR', 'Dias desde última atividade', 'Taxa de conclusão de OS (%)', 'Cadastro']
+    const headers = ['ID', 'Nome', 'Plano', 'Status', 'Uso', 'Usuários', 'Clientes', 'OS', 'MRR', 'Dias desde última atividade', 'Taxa de conclusão de OS (%)', 'Ticket médio', 'Cadastro']
     const rows = selectedOrgData.map((org) => [
       org.id,
       org.name,
@@ -89,6 +90,7 @@ export default function OrganizationsPage() {
       org.mrr.toString(),
       org.days_since_last_activity?.toString() ?? '',
       org.completion_rate !== null ? (org.completion_rate * 100).toFixed(1) : '',
+      org.avg_order_value !== null ? org.avg_order_value.toFixed(2) : '',
       new Date(org.created_at).toLocaleDateString('pt-BR'),
     ])
 

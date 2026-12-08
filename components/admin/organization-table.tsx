@@ -20,6 +20,7 @@ interface Organization {
   usage_level: 'active' | 'setup_only' | 'no_activity'
   days_since_last_activity: number | null
   completion_rate: number | null
+  avg_order_value: number | null
   mrr: number
 }
 
@@ -55,6 +56,7 @@ export function OrganizationTable({
 
   const orgIdShort = (id: string) => `${id.slice(0, 8)}...`
   const orgMrr = (mrr: number) => (mrr > 0 ? `R$ ${mrr.toFixed(2)}` : '-')
+  const orgAvgOrderValue = (value: number | null) => (value !== null ? `R$ ${value.toFixed(2)}` : '—')
   const orgCreatedAt = (createdAt: string) => (createdAt ? format(new Date(createdAt), 'dd/MM/yyyy', { locale: ptBR }) : '—')
 
   // Cor de alerta progressiva: mais tempo sem atividade = mais vermelho.
@@ -82,7 +84,7 @@ export function OrganizationTable({
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 overflow-hidden">
         <div className="border-b border-gray-200 dark:border-gray-800 px-6 py-3 bg-gray-50 dark:bg-gray-800 flex gap-6">
-          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 20].map((w, i) => (
+          {[32, 20, 16, 16, 12, 14, 14, 14, 14, 14, 20].map((w, i) => (
             <Skeleton key={i} className={`h-3 w-${w}`} />
           ))}
         </div>
@@ -200,6 +202,10 @@ export function OrganizationTable({
                       {completionRateLabel(org.completion_rate).text}
                     </dd>
                   </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500 dark:text-gray-400">Ticket médio</dt>
+                    <dd className="font-medium text-gray-900 dark:text-white">{orgAvgOrderValue(org.avg_order_value)}</dd>
+                  </div>
                 </dl>
 
                 <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -256,6 +262,9 @@ export function OrganizationTable({
                 Conclusão OS
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Ticket Médio
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Cadastro
               </th>
               <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -310,6 +319,9 @@ export function OrganizationTable({
                 </td>
                 <td className={`px-6 py-4 text-sm ${completionRateLabel(org.completion_rate).className}`}>
                   {completionRateLabel(org.completion_rate).text}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
+                  {orgAvgOrderValue(org.avg_order_value)}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                   {orgCreatedAt(org.created_at)}
