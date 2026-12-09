@@ -27,13 +27,25 @@ export async function PUT(
     const body = await request.json()
     const { id } = await params
 
+    // body.code só vem no payload quando o chamador realmente quer alterar o
+    // tipo — o formulário de edição em financial-settings-form.tsx não envia
+    // esse campo (só nome/cor/enabled), então `tipo: body.code ?? null`
+    // zerava o valor existente a cada edição. `code` é usado como o `value`
+    // do <option> no select de forma de pagamento (order-payment-dialog.tsx);
+    // ficar null quebrava a seleção pra qualquer organização que editasse um
+    // método já criado — bug real encontrado após relato de "não dá pra
+    // selecionar a forma de pagamento" na organização Ateliê Nil Modas.
+    // Mesmo problema do tipo (comentado acima) se aplicava a ativo/sortOrder:
+    // ausente no body não deveria significar "resetar para o padrão"
+    // (true / 0), e sim "não mudar" — o formulário de edição só envia
+    // nome/cor/enabled, nunca display_order, então sortOrder sempre zerava.
     const updated = await db
       .update(orgPaymentMethods)
       .set({
         nome:      body.name      ?? undefined,
-        tipo:      body.code      ?? null,
-        ativo:     body.enabled   !== undefined ? !!body.enabled : true,
-        sortOrder: body.display_order ?? 0,
+        tipo:      body.code          !== undefined ? body.code : undefined,
+        ativo:     body.enabled       !== undefined ? !!body.enabled : undefined,
+        sortOrder: body.display_order !== undefined ? Number(body.display_order) : undefined,
       })
       .where(
         and(

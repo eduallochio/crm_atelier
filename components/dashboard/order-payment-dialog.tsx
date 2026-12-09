@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle2, ReceiptText, CircleDashed } from 'lucide-react'
 import { toast } from 'sonner'
 import { useUpdateServiceOrder } from '@/hooks/use-service-orders'
@@ -33,19 +33,42 @@ export function OrderPaymentDialog({ order, onClose }: Props) {
 function PaymentForm({ order, onClose }: { order: ServiceOrder; onClose: () => void }) {
   const updateOrder = useUpdateServiceOrder()
   const { data: paymentMethods = [] } = useActivePaymentMethods()
-  const [method, setMethod] = useState(order.forma_pagamento || '')
+  // Select usa o id (sempre único e nunca nulo) como value, não o code —
+  // code é um campo opcional que fica null após qualquer edição do método
+  // (ver comentário no PUT /api/payment-methods/[id]), o que travava a
+  // seleção com value="" para métodos já editados.
+  const [methodId, setMethodId] = useState('')
+  const [methodIdTouched, setMethodIdTouched] = useState(false)
   const [date, setDate] = useState(() => todayISO())
   const saldo = saldoOf(order)
+  const selectedMethod = paymentMethods.find((m) => m.id === methodId)
+
+  // paymentMethods vem de useQuery e pode chegar vazio no primeiro render
+  // (ainda carregando) — inicializar methodId direto no useState erraria
+  // sempre que isso acontecesse, já que o initializer só roda uma vez.
+  // order.forma_pagamento guarda um valor salvo anteriormente (por code ou,
+  // em ordens antigas, o próprio nome) — tenta achar por code primeiro e
+  // cai para name. Só pré-seleciona enquanto o usuário não tiver escolhido
+  // manualmente, para não sobrescrever uma escolha já feita.
+  useEffect(() => {
+    if (methodIdTouched || paymentMethods.length === 0) return
+    const match = paymentMethods.find((m) => m.code === order.forma_pagamento || m.name === order.forma_pagamento)
+    if (match) setMethodId(match.id)
+  }, [paymentMethods, order.forma_pagamento, methodIdTouched])
 
   const pay = async () => {
-    if (!method) { toast.error('Selecione a forma de pagamento'); return }
+    if (!selectedMethod) { toast.error('Selecione a forma de pagamento'); return }
     try {
+      // Salva sempre o name (nunca o code): code é um campo técnico opcional
+      // que pode estar vazio, e várias partes do sistema (recibo térmico,
+      // preview de OS, outros diálogos) comparam forma_pagamento por texto
+      // (ex: .includes('pix')) — um valor instável quebraria essas checagens.
       const result = await updateOrder.mutateAsync({
         id: order.id,
-        input: { status: 'concluido', payment_action: 'paid', forma_pagamento: method, payment_date: date },
+        input: { status: 'concluido', payment_action: 'paid', forma_pagamento: selectedMethod.name, payment_date: date },
       })
       if (result.no_cashier_session) {
-        if (method.toLowerCase().includes('pix')) {
+        if (selectedMethod.name.toLowerCase().includes('pix')) {
           toast.warning(
             'OS concluída como paga, mas o valor não foi lançado no caixa pois não há nenhum caixa aberto. ' +
             'Para registrar recebimentos via PIX, cadastre um caixa com a chave PIX correspondente (ex: "Nubank PIX", "Conta PIX") ' +
@@ -97,9 +120,9 @@ function PaymentForm({ order, onClose }: { order: ServiceOrder; onClose: () => v
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-xs font-medium text-muted-foreground">
           Forma de pagamento
-          <select value={method} onChange={(e) => setMethod(e.target.value)} className={`${field} mt-1.5 text-foreground`}>
+          <select value={methodId} onChange={(e) => { setMethodId(e.target.value); setMethodIdTouched(true) }} className={`${field} mt-1.5 text-foreground`}>
             <option value="">Selecione...</option>
-            {paymentMethods.map((m) => <option key={m.id} value={m.code}>{m.name}</option>)}
+            {paymentMethods.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </label>
         <label className="block text-xs font-medium text-muted-foreground">
@@ -109,7 +132,7 @@ function PaymentForm({ order, onClose }: { order: ServiceOrder; onClose: () => v
       </div>
 
       <div className="flex flex-col gap-2 pt-1">
-        <button type="button" onClick={pay} disabled={updateOrder.isPending || !method}
+        <button type="button" onClick={pay} disabled={updateOrder.isPending || !methodId}
           className="cli-primary w-full justify-center" style={{ minHeight: 46 }}>
           <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Sim — lançar no caixa
         </button>

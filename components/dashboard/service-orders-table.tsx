@@ -53,12 +53,20 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
   const [bulkDeletePending, setBulkDeletePending] = useState(false)
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set())
   const [pendingConcluir, setPendingConcluir] = useState<{ id: string; saldo: number } | null>(null)
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('')
+  // Guarda o id (nunca nulo/vazio por edição) do método, não o code — code
+  // é um campo opcional que fica null após qualquer edição do método (ver
+  // comentário em app/api/payment-methods/[id]/route.ts), o que travava a
+  // seleção com value="" para métodos já editados nesta mesma tabela.
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string>('')
   const [paymentDate, setPaymentDate] = useState<string>(() => new Date().toISOString().split('T')[0])
   const [registeringCashier, setRegisteringCashier] = useState<string | null>(null)
   const deleteOrder = useDeleteServiceOrder()
   const updateOrder = useUpdateServiceOrder()
   const { data: paymentMethods = [] } = useActivePaymentMethods()
+  // forma_pagamento salva na OS pode ser o code ou, em ordens antigas, o
+  // próprio name — tenta achar por code primeiro e cai para name.
+  const resolvePaymentMethodId = (formaPagamento: string | null | undefined) =>
+    paymentMethods.find((m) => m.code === formaPagamento || m.name === formaPagamento)?.id || ''
   const { data: orgSettings } = useOrganizationSettings()
   const { data: systemPrefs } = useSystemPreferences()
   const { data: orderSettings } = useOrderSettings()
@@ -164,7 +172,7 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
       if (order) {
         const saldo = Number(order.valor_total || 0) - Number(order.valor_pago || 0)
         if (saldo > 0) {
-          setSelectedPaymentMethod(order.forma_pagamento || '')
+          setSelectedPaymentMethodId(resolvePaymentMethodId(order.forma_pagamento))
           setPaymentDate(new Date().toISOString().split('T')[0])
           setPendingConcluir({ id: orderId, saldo })
           return
@@ -176,17 +184,22 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
 
   const confirmConcluirPago = async () => {
     if (!pendingConcluir) return
-    if (!selectedPaymentMethod) {
+    const selectedMethod = paymentMethods.find((m) => m.id === selectedPaymentMethodId)
+    if (!selectedMethod) {
       toast.error('Selecione a forma de pagamento')
       return
     }
     try {
+      // Salva sempre o name (nunca o code): code é um campo técnico opcional
+      // que pode estar vazio, e outras partes do sistema (recibo térmico,
+      // preview de OS) comparam forma_pagamento por texto — um valor
+      // instável quebraria essas checagens.
       const result = await updateOrder.mutateAsync({
         id: pendingConcluir.id,
-        input: { status: 'concluido', payment_action: 'paid', forma_pagamento: selectedPaymentMethod, payment_date: paymentDate },
+        input: { status: 'concluido', payment_action: 'paid', forma_pagamento: selectedMethod.name, payment_date: paymentDate },
       })
       if (result.no_cashier_session) {
-        const isPix = selectedPaymentMethod?.toLowerCase().includes('pix')
+        const isPix = selectedMethod.name.toLowerCase().includes('pix')
         if (isPix) {
           toast.warning(
             'OS concluída como paga, mas o valor não foi lançado no caixa pois não há nenhum caixa aberto. ' +
@@ -435,7 +448,7 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
                 <button
                   type="button"
                   title="Clique para registrar pagamento"
-                  onClick={() => { setSelectedPaymentMethod(order.forma_pagamento || ''); setPaymentDate(new Date().toISOString().split('T')[0]); setPendingConcluir({ id: order.id, saldo: Number(order.valor_total || 0) - Number(order.valor_pago || 0) }) }}
+                  onClick={() => { setSelectedPaymentMethodId(resolvePaymentMethodId(order.forma_pagamento)); setPaymentDate(new Date().toISOString().split('T')[0]); setPendingConcluir({ id: order.id, saldo: Number(order.valor_total || 0) - Number(order.valor_pago || 0) }) }}
                   className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-950/50 hover:bg-amber-200 dark:hover:bg-amber-900/60 px-2 py-1 rounded-full mb-3 transition-colors"
                 >
                   <Banknote className="h-3 w-3" />
@@ -561,7 +574,7 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
                         <button
                           type="button"
                           title="Clique para registrar pagamento"
-                          onClick={() => { setSelectedPaymentMethod(order.forma_pagamento || ''); setPaymentDate(new Date().toISOString().split('T')[0]); setPendingConcluir({ id: order.id, saldo: Number(order.valor_total || 0) - Number(order.valor_pago || 0) }) }}
+                          onClick={() => { setSelectedPaymentMethodId(resolvePaymentMethodId(order.forma_pagamento)); setPaymentDate(new Date().toISOString().split('T')[0]); setPendingConcluir({ id: order.id, saldo: Number(order.valor_total || 0) - Number(order.valor_pago || 0) }) }}
                           className="flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-100 dark:bg-amber-950/50 hover:bg-amber-200 dark:hover:bg-amber-900/60 px-2 py-1 rounded-full cursor-pointer transition-colors"
                         >
                           <Banknote className="h-3 w-3" />
@@ -779,13 +792,13 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
               Forma de pagamento
             </label>
             <select
-              value={selectedPaymentMethod}
-              onChange={(e) => setSelectedPaymentMethod(e.target.value)}
+              value={selectedPaymentMethodId}
+              onChange={(e) => setSelectedPaymentMethodId(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">Selecione...</option>
               {paymentMethods.map((m) => (
-                <option key={m.id} value={m.code}>{m.name}</option>
+                <option key={m.id} value={m.id}>{m.name}</option>
               ))}
             </select>
           </div>
@@ -807,7 +820,7 @@ export function ServiceOrdersTable({ orders, onView, onBulkAction }: ServiceOrde
             <Button
               className="w-full gap-2 bg-green-600 hover:bg-green-700 text-white h-10"
               onClick={confirmConcluirPago}
-              disabled={updateOrder.isPending || !selectedPaymentMethod}
+              disabled={updateOrder.isPending || !selectedPaymentMethodId}
             >
               <CheckCircle2 className="h-4 w-4" />
               Sim — Lançar no caixa
