@@ -10,8 +10,10 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'financeiro')
     await requireProPlan(user.organizationId)
     const { id } = await params
@@ -53,7 +55,7 @@ export async function DELETE(
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[DELETE /api/financial/payment-methods/:id]', error); console.error('[DELETE /api/financial/payment-methods/:id]', error)
+    logServerError('[DELETE /api/financial/payment-methods/:id]', error, undefined, organizationId); console.error('[DELETE /api/financial/payment-methods/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

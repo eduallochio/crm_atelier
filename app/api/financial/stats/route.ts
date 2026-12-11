@@ -39,8 +39,10 @@ function getPeriodDates(period: string, billingCycleStartDay: number) {
 const toDateStr = (d: Date) => d.toISOString().split('T')[0]
 
 export async function GET(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'financeiro')
     await requireProPlan(user.organizationId)
     const { searchParams } = new URL(request.url)
@@ -268,7 +270,7 @@ export async function GET(request: Request) {
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[GET /api/financial/stats]', error); console.error('[GET /api/financial/stats]', error)
+    logServerError('[GET /api/financial/stats]', error, undefined, organizationId); console.error('[GET /api/financial/stats]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

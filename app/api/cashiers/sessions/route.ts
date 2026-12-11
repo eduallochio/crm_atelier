@@ -7,8 +7,10 @@ import { logServerError } from '@/lib/log-error'
 import { requireProPlan } from '@/lib/plan-limits'
 
 export async function GET(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'financeiro')
     await requireProPlan(user.organizationId)
     const { searchParams } = new URL(request.url)
@@ -73,14 +75,16 @@ export async function GET(request: Request) {
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[GET /api/cashiers/sessions]', error); console.error('[GET /api/cashiers/sessions]', error)
+    logServerError('[GET /api/cashiers/sessions]', error, undefined, organizationId); console.error('[GET /api/cashiers/sessions]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'financeiro')
     await requireProPlan(user.organizationId)
     const body = await request.json()
@@ -143,7 +147,7 @@ export async function POST(request: Request) {
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[POST /api/cashiers/sessions]', error); console.error('[POST /api/cashiers/sessions]', error)
+    logServerError('[POST /api/cashiers/sessions]', error, undefined, organizationId); console.error('[POST /api/cashiers/sessions]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -9,8 +9,10 @@ import { calcularSaldoEsperado } from '@/lib/cashier-balance'
 
 // Fecha todas as sessões abertas da organização com saldo_real = saldo_esperado
 export async function POST() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'financeiro')
     await requireProPlan(user.organizationId)
 
@@ -93,7 +95,7 @@ export async function POST() {
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[POST /api/cashiers/sessions/close-all]', error)
+    logServerError('[POST /api/cashiers/sessions/close-all]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

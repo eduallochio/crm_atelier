@@ -21,8 +21,10 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'ordens_servico')
     const body = await request.json()
     const { id } = await params
@@ -66,7 +68,7 @@ export async function PUT(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[PUT /api/payment-methods/:id]', error); console.error('[PUT /api/payment-methods/:id]', error)
+    logServerError('[PUT /api/payment-methods/:id]', error, undefined, organizationId); console.error('[PUT /api/payment-methods/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
@@ -75,8 +77,10 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     assertPermission(user, 'ordens_servico')
     const { id } = await params
 
@@ -104,7 +108,7 @@ export async function DELETE(
         { status: 409 }
       )
     }
-    logServerError('[DELETE /api/payment-methods/:id]', error); console.error('[DELETE /api/payment-methods/:id]', error)
+    logServerError('[DELETE /api/payment-methods/:id]', error, undefined, organizationId); console.error('[DELETE /api/payment-methods/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
