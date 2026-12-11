@@ -417,6 +417,7 @@ export default function AjudaPage() {
                 <><strong>Receber / Pagar</strong>: dá baixa na conta direto daqui.</>,
               ]} />
               <Note>Se alguma ordem paga não entrou no caixa, aparece um aviso no fim do caixa com o botão <strong>Lançar</strong>.</Note>
+              <Note title="Ciclo financeiro diferente do calendário">Se o ateliê fecha o mês num dia diferente do 1º (por exemplo, do dia 5 ao dia 5 do mês seguinte), configure isso em <strong>Configurações → Financeiro → Ciclo Financeiro</strong>. “Este mês” e “mês passado”, aqui e no Fluxo de caixa, passam a contar a partir desse dia.</Note>
             </section>
 
             {/* 6.1 Caixa */}
@@ -540,7 +541,7 @@ export default function AjudaPage() {
                 {[
                   ['Empresa', 'Nome, CNPJ (com busca automática), logo, endereço e contatos que saem nas ordens e comprovantes. Também mostra sua avaliação do sistema e permite enviar um depoimento para o site.'],
                   ['Usuários', 'Quem acessa o sistema e o cargo de cada pessoa: Administrador ou Membro.'],
-                  ['Financeiro', 'Formas de pagamento aceitas, chave PIX e taxas.'],
+                  ['Financeiro', 'Formas de pagamento aceitas, chave PIX, taxas e o dia em que o ciclo financeiro começa.'],
                   ['Ordens de serviço', 'Prefixo e número inicial, status inicial, campos obrigatórios, prazo padrão, o campo de horário de retirada e a taxa de urgência de entrega (ambos plano Pro), impressora e se a logo da empresa aparece na impressão.'],
                   ['Notificações', 'Lembretes para você, a mensagem padrão das ordens e a mensagem de WhatsApp enviada quando avisa que a OS está pronta.'],
                   ['Sistema', 'Formato de data e moeda, caixa e os módulos ligados, como o controle de estoque.'],
