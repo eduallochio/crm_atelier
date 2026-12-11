@@ -134,6 +134,8 @@ export async function GET(
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[GET /api/orders/:id]', error); console.error('[GET /api/orders/:id]', error)
@@ -572,6 +574,9 @@ export async function PUT(
     if (msg === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if (msg === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
+    }
     // Trigger do banco (handle_stock_exit_item) bloqueia a baixa automática
     // de material se faltar estoque — a OS não é concluída nesse caso
     if (msg.includes('Estoque insuficiente')) {
@@ -678,6 +683,8 @@ export async function DELETE(
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[DELETE /api/orders/:id]', error, undefined, organizationId); console.error('[DELETE /api/orders/:id]', error)

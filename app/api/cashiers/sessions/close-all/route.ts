@@ -92,6 +92,9 @@ export async function POST() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
+    }
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }

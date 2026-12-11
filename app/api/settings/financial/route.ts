@@ -57,6 +57,8 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[GET /api/settings/financial]', error, undefined, organizationId); console.error('[GET /api/settings/financial]', error)
@@ -94,6 +96,8 @@ export async function POST(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[POST /api/settings/financial]', error, undefined, organizationId)
@@ -173,6 +177,8 @@ export async function PUT(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[PUT /api/settings/financial]', error, undefined, organizationId); console.error('[PUT /api/settings/financial]', error)

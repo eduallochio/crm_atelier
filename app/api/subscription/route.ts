@@ -101,6 +101,9 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
+    }
     logServerError('[GET /api/subscription]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro ao carregar dados da assinatura' }, { status: 500 })
   }

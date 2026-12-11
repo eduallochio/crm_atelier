@@ -46,6 +46,8 @@ export async function GET(
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED')
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+    if ((error as Error).message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[GET /api/orders/[id]/items]', error, undefined, organizationId); console.error('[GET /api/orders/[id]/items]', error)
@@ -281,6 +283,8 @@ export async function PUT(
     const message = (error as Error).message
     if (message === 'UNAUTHORIZED')
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+    if (message === 'SUSPENDED')
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     if (message === 'ORDER_NOT_FOUND')
       return NextResponse.json({ error: 'Ordem não encontrada' }, { status: 404 })
     if (message === 'ORDER_NOT_EDITABLE')
