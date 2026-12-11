@@ -17,9 +17,11 @@ async function checkPlan(organizationId: string) {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     await checkPlan(user.organizationId)
 
     const exits = await db
@@ -61,16 +63,18 @@ export async function GET() {
     const msg = (error as Error).message
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
-    logServerError('[GET /api/inventory/exits]', error); console.error('[GET /api/inventory/exits]', error)
+    logServerError('[GET /api/inventory/exits]', error, undefined, organizationId); console.error('[GET /api/inventory/exits]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
   let itensForErrorLookup: { productId: string; produtoNome: string }[] | undefined
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     await checkPlan(user.organizationId)
 
     const body = await request.json()
@@ -185,7 +189,7 @@ export async function POST(request: Request) {
         { status: 422 }
       )
     }
-    logServerError('[POST /api/inventory/exits]', error); console.error('[POST /api/inventory/exits]', error)
+    logServerError('[POST /api/inventory/exits]', error, undefined, organizationId); console.error('[POST /api/inventory/exits]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

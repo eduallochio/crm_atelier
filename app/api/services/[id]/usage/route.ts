@@ -9,9 +9,11 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'servicos')
+    organizationId = user.organizationId
     const { id } = await params
 
     const rows = await db
@@ -70,7 +72,7 @@ export async function GET(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/services/:id/usage]', error); console.error('[GET /api/services/:id/usage]', error)
+    logServerError('[GET /api/services/:id/usage]', error, undefined, organizationId); console.error('[GET /api/services/:id/usage]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

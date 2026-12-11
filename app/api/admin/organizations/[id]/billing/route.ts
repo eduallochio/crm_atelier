@@ -7,9 +7,11 @@ import { getSubscription, getSubscriptionPayments } from '@/lib/asaas'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
     const { id } = await params
+    organizationId = id
 
     const [org] = await db
       .select({ asaasSubscriptionId: organizations.asaasSubscriptionId })
@@ -50,7 +52,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/admin/organizations/:id/billing]', error)
+    logServerError('[GET /api/admin/organizations/:id/billing]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro ao carregar faturamento' }, { status: 500 })
   }
 }

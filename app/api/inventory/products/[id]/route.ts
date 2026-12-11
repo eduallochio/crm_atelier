@@ -44,9 +44,11 @@ async function checkPlanAndProduct(organizationId: string, productId: string) {
 }
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     const { id } = await params
     const product = await checkPlanAndProduct(user.organizationId, id)
     return NextResponse.json({
@@ -71,15 +73,17 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     if (msg === 'NOT_FOUND') return NextResponse.json({ error: 'Não encontrado' }, { status: 404 })
-    logServerError('[GET /api/inventory/products/[id]]', error); console.error('[GET /api/inventory/products/[id]]', error)
+    logServerError('[GET /api/inventory/products/[id]]', error, undefined, organizationId); console.error('[GET /api/inventory/products/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     const { id } = await params
     await checkPlanAndProduct(user.organizationId, id)
 
@@ -147,15 +151,17 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     if (msg === 'NOT_FOUND') return NextResponse.json({ error: 'Não encontrado' }, { status: 404 })
-    logServerError('[PUT /api/inventory/products/[id]]', error); console.error('[PUT /api/inventory/products/[id]]', error)
+    logServerError('[PUT /api/inventory/products/[id]]', error, undefined, organizationId); console.error('[PUT /api/inventory/products/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     const { id } = await params
     await checkPlanAndProduct(user.organizationId, id)
 
@@ -170,7 +176,7 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if (msg === 'FORBIDDEN') return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     if (msg === 'NOT_FOUND') return NextResponse.json({ error: 'Não encontrado' }, { status: 404 })
-    logServerError('[DELETE /api/inventory/products/[id]]', error); console.error('[DELETE /api/inventory/products/[id]]', error)
+    logServerError('[DELETE /api/inventory/products/[id]]', error, undefined, organizationId); console.error('[DELETE /api/inventory/products/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -7,9 +7,11 @@ import { logServerError } from '@/lib/log-error'
 import { requireProPlan } from '@/lib/plan-limits'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     await requireProPlan(user.organizationId)
 
     const rows = await db
@@ -45,15 +47,17 @@ export async function GET() {
     if (msg === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[GET /api/product-categories]', error); console.error('[GET /api/product-categories]', error)
+    logServerError('[GET /api/product-categories]', error, undefined, organizationId); console.error('[GET /api/product-categories]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     await requireProPlan(user.organizationId)
     const body = await request.json()
 
@@ -98,7 +102,7 @@ export async function POST(request: Request) {
     if (msg === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[POST /api/product-categories]', error); console.error('[POST /api/product-categories]', error)
+    logServerError('[POST /api/product-categories]', error, undefined, organizationId); console.error('[POST /api/product-categories]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -10,9 +10,11 @@ import { logServerError } from '@/lib/log-error'
 
 // OS pagas que ainda não foram lançadas em nenhuma sessão de caixa
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'ordens_servico')
+    organizationId = user.organizationId
 
     const rows = await db
       .select({
@@ -84,7 +86,7 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/orders/unlaunched]', error)
+    logServerError('[GET /api/orders/unlaunched]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

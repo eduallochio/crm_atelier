@@ -15,9 +15,11 @@ export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'ordens_servico')
+    organizationId = user.organizationId
     const { id } = await params
 
     // Verificar que a OS pertence à organização e está paga
@@ -123,7 +125,7 @@ export async function POST(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[POST /api/orders/[id]/register-cashier]', error)
+    logServerError('[POST /api/orders/[id]/register-cashier]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

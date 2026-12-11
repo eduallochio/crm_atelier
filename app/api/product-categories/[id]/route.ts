@@ -10,9 +10,11 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     await requireProPlan(user.organizationId)
     const body = await request.json()
     const { id } = await params
@@ -60,7 +62,7 @@ export async function PUT(
     if (msg === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[PUT /api/product-categories/:id]', error); console.error('[PUT /api/product-categories/:id]', error)
+    logServerError('[PUT /api/product-categories/:id]', error, undefined, organizationId); console.error('[PUT /api/product-categories/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
@@ -69,9 +71,11 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     await requireProPlan(user.organizationId)
     const { id } = await params
 
@@ -115,7 +119,7 @@ export async function DELETE(
     if (msg === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Recurso disponível apenas no plano pago' }, { status: 403 })
     }
-    logServerError('[DELETE /api/product-categories/:id]', error); console.error('[DELETE /api/product-categories/:id]', error)
+    logServerError('[DELETE /api/product-categories/:id]', error, undefined, organizationId); console.error('[DELETE /api/product-categories/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -6,9 +6,11 @@ import { requireAuth, assertPermission } from '@/lib/auth/session'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'servicos')
+    organizationId = user.organizationId
 
     const services = await db
       .select({
@@ -95,7 +97,7 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/services/stats]', error); console.error('[GET /api/services/stats]', error)
+    logServerError('[GET /api/services/stats]', error, undefined, organizationId); console.error('[GET /api/services/stats]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

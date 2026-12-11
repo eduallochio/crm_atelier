@@ -6,9 +6,11 @@ import { eq, and } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     const { id } = await params
 
     const [org] = await db
@@ -33,15 +35,17 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   } catch (error) {
     const msg = (error as Error).message
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-    logServerError('[GET /api/inventory/exits/[id]]', error); console.error('[GET /api/inventory/exits/[id]]', error)
+    logServerError('[GET /api/inventory/exits/[id]]', error, undefined, organizationId); console.error('[GET /api/inventory/exits/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     const { id } = await params
 
     // Items are deleted by CASCADE → trigger reverts stock automatically
@@ -56,7 +60,7 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     const msg = (error as Error).message
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-    logServerError('[DELETE /api/inventory/exits/[id]]', error); console.error('[DELETE /api/inventory/exits/[id]]', error)
+    logServerError('[DELETE /api/inventory/exits/[id]]', error, undefined, organizationId); console.error('[DELETE /api/inventory/exits/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

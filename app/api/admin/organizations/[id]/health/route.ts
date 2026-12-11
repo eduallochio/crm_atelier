@@ -9,9 +9,11 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
     const { id } = await params
+    organizationId = id
 
     const sevenDaysAgo  = new Date(); sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
     const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
@@ -185,7 +187,7 @@ export async function GET(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 403 })
     }
-    logServerError('[GET /api/admin/organizations/:id/health]', error); console.error('[GET /api/admin/organizations/:id/health]', error)
+    logServerError('[GET /api/admin/organizations/:id/health]', error, undefined, organizationId); console.error('[GET /api/admin/organizations/:id/health]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -7,9 +7,11 @@ import { getPlanLimits, hasLifetimeLicense, limitExceededResponse } from '@/lib/
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'clientes')
+    organizationId = user.organizationId
 
     const clients = await db
       .select()
@@ -27,15 +29,17 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/clients]', error); console.error('[GET /api/clients]', error)
+    logServerError('[GET /api/clients]', error, undefined, organizationId); console.error('[GET /api/clients]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'clientes')
+    organizationId = user.organizationId
     const body = await request.json()
 
     // Verificar limite do plano (usa contador cumulativo — exclusões não resetam o limite)
@@ -94,7 +98,7 @@ export async function POST(request: Request) {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[POST /api/clients]', error); console.error('[POST /api/clients]', error)
+    logServerError('[POST /api/clients]', error, undefined, organizationId); console.error('[POST /api/clients]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

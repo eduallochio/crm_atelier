@@ -8,8 +8,10 @@ import { logServerError } from '@/lib/log-error'
 // POST /api/coupons/validate
 // Body: { code: string, plan: string, cycle?: 'MONTHLY' | 'YEARLY' }
 export async function POST(req: NextRequest) {
+  let organizationId: string | undefined
   try {
-    await requireAuth()
+    const user = await requireAuth()
+    organizationId = user.organizationId
 
     const body = await req.json()
     const { code, plan = 'pro', cycle = 'MONTHLY' } = body
@@ -87,7 +89,7 @@ export async function POST(req: NextRequest) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/coupons/validate]', error)
+    logServerError('[POST /api/coupons/validate]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

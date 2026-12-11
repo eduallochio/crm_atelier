@@ -17,9 +17,11 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'ordens_servico')
+    organizationId = user.organizationId
     const { id } = await params
     const body = await request.json()
 
@@ -184,7 +186,7 @@ export async function POST(
         { status: 400 }
       )
     }
-    logServerError('[POST /api/orders/[id]/payment]', error); console.error('[POST /api/orders/[id]/payment]', error)
+    logServerError('[POST /api/orders/[id]/payment]', error, undefined, organizationId); console.error('[POST /api/orders/[id]/payment]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

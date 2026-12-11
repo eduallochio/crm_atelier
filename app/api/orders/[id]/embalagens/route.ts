@@ -11,9 +11,11 @@ export async function GET(
   _: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'ordens_servico')
+    organizationId = user.organizationId
     const { id } = await params
 
     // Verify order belongs to org
@@ -47,7 +49,7 @@ export async function GET(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/orders/[id]/embalagens]', error); console.error('[GET /api/orders/[id]/embalagens]', error)
+    logServerError('[GET /api/orders/[id]/embalagens]', error, undefined, organizationId); console.error('[GET /api/orders/[id]/embalagens]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
@@ -66,9 +68,11 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'ordens_servico')
+    organizationId = user.organizationId
     const { id } = await params
     const body = await request.json()
     const embalagens: Array<{
@@ -242,7 +246,7 @@ export async function PUT(
         { status: 400 }
       )
     }
-    logServerError('[PUT /api/orders/[id]/embalagens]', error); console.error('[PUT /api/orders/[id]/embalagens]', error)
+    logServerError('[PUT /api/orders/[id]/embalagens]', error, undefined, organizationId); console.error('[PUT /api/orders/[id]/embalagens]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -6,9 +6,11 @@ import { eq, and } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'estoque')
+    organizationId = user.organizationId
     const { id } = await params
 
     const [org] = await db
@@ -35,7 +37,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   } catch (error) {
     const msg = (error as Error).message
     if (msg === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-    logServerError('[GET /api/inventory/entries/[id]]', error); console.error('[GET /api/inventory/entries/[id]]', error)
+    logServerError('[GET /api/inventory/entries/[id]]', error, undefined, organizationId); console.error('[GET /api/inventory/entries/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

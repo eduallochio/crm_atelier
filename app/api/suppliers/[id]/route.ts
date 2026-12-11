@@ -9,9 +9,11 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'fornecedores')
+    organizationId = user.organizationId
     const body = await request.json()
     const { id } = await params
 
@@ -60,7 +62,7 @@ export async function PUT(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[PUT /api/suppliers/:id]', error); console.error('[PUT /api/suppliers/:id]', error)
+    logServerError('[PUT /api/suppliers/:id]', error, undefined, organizationId); console.error('[PUT /api/suppliers/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
@@ -70,9 +72,11 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'fornecedores')
+    organizationId = user.organizationId
     const { id } = await params
 
     const [row] = await db
@@ -97,7 +101,7 @@ export async function DELETE(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[DELETE /api/suppliers/:id]', error); console.error('[DELETE /api/suppliers/:id]', error)
+    logServerError('[DELETE /api/suppliers/:id]', error, undefined, organizationId); console.error('[DELETE /api/suppliers/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -6,9 +6,11 @@ import { eq, and, count, gte, isNotNull, ne, sql as drizzleSql } from 'drizzle-o
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'clientes')
+    organizationId = user.organizationId
 
     const now = new Date()
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -87,7 +89,7 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/clients/stats]', error); console.error('[GET /api/clients/stats]', error)
+    logServerError('[GET /api/clients/stats]', error, undefined, organizationId); console.error('[GET /api/clients/stats]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

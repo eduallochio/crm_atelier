@@ -31,9 +31,11 @@ function mapService(s: OrgService) {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'servicos')
+    organizationId = user.organizationId
 
     const services = await db
       .select()
@@ -68,15 +70,17 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/services]', error); console.error('[GET /api/services]', error)
+    logServerError('[GET /api/services]', error, undefined, organizationId); console.error('[GET /api/services]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'servicos')
+    organizationId = user.organizationId
     const body = await request.json()
 
     // Verificar limite do plano
@@ -139,7 +143,7 @@ export async function POST(request: Request) {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[POST /api/services]', error); console.error('[POST /api/services]', error)
+    logServerError('[POST /api/services]', error, undefined, organizationId); console.error('[POST /api/services]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

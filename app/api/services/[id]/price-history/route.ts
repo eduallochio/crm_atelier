@@ -9,8 +9,10 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
-    await requireAuth()
+    const user = await requireAuth()
+    organizationId = user.organizationId
     // Price history table not available in current schema
     return NextResponse.json([])
   } catch (error) {
@@ -19,7 +21,7 @@ export async function GET(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/services/:id/price-history]', error); console.error('[GET /api/services/:id/price-history]', error)
+    logServerError('[GET /api/services/:id/price-history]', error, undefined, organizationId); console.error('[GET /api/services/:id/price-history]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

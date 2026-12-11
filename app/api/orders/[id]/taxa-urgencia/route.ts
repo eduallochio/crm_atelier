@@ -17,9 +17,11 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'ordens_servico')
+    organizationId = user.organizationId
     const { id } = await params
     const body = await request.json() as {
       ativa: boolean
@@ -152,7 +154,7 @@ export async function PUT(
         { status: 400 }
       )
     }
-    logServerError('[PUT /api/orders/[id]/taxa-urgencia]', error); console.error('[PUT /api/orders/[id]/taxa-urgencia]', error)
+    logServerError('[PUT /api/orders/[id]/taxa-urgencia]', error, undefined, organizationId); console.error('[PUT /api/orders/[id]/taxa-urgencia]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
