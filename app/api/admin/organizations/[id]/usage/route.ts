@@ -9,9 +9,11 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
     const { id } = await params
+    organizationId = id
 
     const now = new Date()
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -94,7 +96,7 @@ export async function GET(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 403 })
     }
-    logServerError('[GET /api/admin/organizations/:id/usage]', error); console.error('[GET /api/admin/organizations/:id/usage]', error)
+    logServerError('[GET /api/admin/organizations/:id/usage]', error, undefined, organizationId); console.error('[GET /api/admin/organizations/:id/usage]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

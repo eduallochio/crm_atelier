@@ -11,9 +11,11 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
     const { id } = await params
+    organizationId = id
 
     const profileRows = await db
       .select({
@@ -63,7 +65,7 @@ export async function GET(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/admin/organizations/:id/users]', error); console.error('[GET /api/admin/organizations/:id/users]', error)
+    logServerError('[GET /api/admin/organizations/:id/users]', error, undefined, organizationId); console.error('[GET /api/admin/organizations/:id/users]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

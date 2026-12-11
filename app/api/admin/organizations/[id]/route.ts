@@ -11,9 +11,11 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
     const { id } = await params
+    organizationId = id
 
     const [rows, planRows] = await Promise.all([
       db
@@ -76,7 +78,7 @@ export async function GET(
       } catch (error) {
         // 404 significa assinatura removida na Asaas — mantém o preço de tabela silenciosamente
         if (!(error instanceof Error && error.message.includes('→ 404'))) {
-          logServerError('[GET /api/admin/organizations/:id] getSubscription', error)
+          logServerError('[GET /api/admin/organizations/:id] getSubscription', error, undefined, organizationId)
         }
       }
     }
@@ -112,7 +114,7 @@ export async function GET(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/admin/organizations/:id]', error); console.error('[GET /api/admin/organizations/:id]', error)
+    logServerError('[GET /api/admin/organizations/:id]', error, undefined, organizationId); console.error('[GET /api/admin/organizations/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
@@ -121,9 +123,11 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
     const { id } = await params
+    organizationId = id
 
     const supabase = createServiceClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -140,7 +144,7 @@ export async function DELETE(
     for (const profile of orgProfiles) {
       const { error } = await supabase.auth.admin.deleteUser(profile.id)
       if (error) {
-        logServerError(`[DELETE /api/admin/organizations/:id] deleteUser ${profile.id}`, error)
+        logServerError(`[DELETE /api/admin/organizations/:id] deleteUser ${profile.id}`, error, undefined, organizationId)
       }
     }
 
@@ -152,7 +156,7 @@ export async function DELETE(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[DELETE /api/admin/organizations/:id]', error); console.error('[DELETE /api/admin/organizations/:id]', error)
+    logServerError('[DELETE /api/admin/organizations/:id]', error, undefined, organizationId); console.error('[DELETE /api/admin/organizations/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -10,9 +10,11 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const admin = await requireMasterFast()
     const { id } = await params
+    organizationId = id
     const { plan } = await request.json()
 
     const validPlans = ['free', 'pro']
@@ -57,7 +59,7 @@ export async function PUT(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 403 })
     }
-    logServerError('[PUT /api/admin/organizations/[id]/plan]', error); console.error('[PUT /api/admin/organizations/[id]/plan]', error)
+    logServerError('[PUT /api/admin/organizations/[id]/plan]', error, undefined, organizationId); console.error('[PUT /api/admin/organizations/[id]/plan]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

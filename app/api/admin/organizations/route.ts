@@ -181,6 +181,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     await requireMasterFast()
 
@@ -236,6 +237,7 @@ export async function POST(request: Request) {
     }
 
     const orgId = profile.organizationId
+    organizationId = orgId
 
     // 3. Atualiza a org com os dados extras fornecidos no formulário
     await db
@@ -254,7 +256,7 @@ export async function POST(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/admin/organizations]', error)
+    logServerError('[POST /api/admin/organizations]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

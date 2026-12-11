@@ -18,9 +18,11 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const admin = await requireMasterFast()
     const { id } = await params
+    organizationId = id
     const { action } = await request.json()
 
     const mapping = ACTION_MAP[action]
@@ -55,7 +57,7 @@ export async function PUT(
         await cancelSubscription(org.asaasSubscriptionId)
       } catch (asaasErr) {
         // Loga mas não bloqueia — o status local ainda deve ser atualizado
-        logServerError('[PUT /api/admin/organizations/[id]/state] Asaas cancel', asaasErr)
+        logServerError('[PUT /api/admin/organizations/[id]/state] Asaas cancel', asaasErr, undefined, organizationId)
       }
     }
 
@@ -84,7 +86,7 @@ export async function PUT(
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 403 })
     }
-    logServerError('[PUT /api/admin/organizations/[id]/state]', error); console.error('[PUT /api/admin/organizations/[id]/state]', error)
+    logServerError('[PUT /api/admin/organizations/[id]/state]', error, undefined, organizationId); console.error('[PUT /api/admin/organizations/[id]/state]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

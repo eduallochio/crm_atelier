@@ -11,9 +11,11 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let organizationId: string | undefined
   try {
     const master = await requireMasterFast()
     const { id: orgId } = await params
+    organizationId = orgId
     const body = await request.json().catch(() => ({}))
     const requestedUserId = typeof body.user_id === 'string' ? body.user_id : null
 
@@ -114,7 +116,7 @@ export async function POST(
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if ((error as Error).message === 'FORBIDDEN')    return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[POST /api/admin/organizations/:id/impersonate]', error)
+    logServerError('[POST /api/admin/organizations/:id/impersonate]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
