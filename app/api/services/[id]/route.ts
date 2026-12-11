@@ -78,6 +78,9 @@ export async function PUT(
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
+    }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     logServerError('[PUT /api/services/:id]', error); console.error('[PUT /api/services/:id]', error)
@@ -110,6 +113,9 @@ export async function PATCH(
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+    }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
@@ -154,6 +160,9 @@ export async function DELETE(
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+    }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })

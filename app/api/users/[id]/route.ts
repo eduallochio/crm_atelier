@@ -45,6 +45,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
+    }
     logServerError('[PUT /api/users/[id]]', error); console.error('[PUT /api/users/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
@@ -134,6 +137,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+    }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
     }
     logServerError('[DELETE /api/users/[id]]', error, undefined, organizationId); console.error('[DELETE /api/users/[id]]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })

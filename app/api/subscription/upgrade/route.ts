@@ -70,6 +70,9 @@ export async function POST() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
+    if ((error as Error).message === 'SUSPENDED') {
+      return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
+    }
     logServerError('[POST /api/subscription/upgrade]', error, undefined, organizationId)
     const msg = (error as Error).message ?? ''
     const friendly = msg.includes('Asaas')
