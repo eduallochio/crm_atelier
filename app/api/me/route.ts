@@ -6,8 +6,10 @@ import { eq, and, count, isNotNull, lt, sql as drizzleSql } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -126,7 +128,7 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/me]', error); console.error('[GET /api/me]', error)
+    logServerError('[GET /api/me]', error, undefined, organizationId); console.error('[GET /api/me]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

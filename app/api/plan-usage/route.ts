@@ -38,9 +38,11 @@ async function getPlanLimits() {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     const orgId = user.organizationId
+    organizationId = orgId
 
     const [orgRow, metrics, usersCount, servicesCount, limits, lifetime] = await Promise.all([
       db.select({ plan: organizations.plan })
@@ -93,7 +95,7 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/plan-usage]', error)
+    logServerError('[GET /api/plan-usage]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

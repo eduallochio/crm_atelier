@@ -32,9 +32,11 @@ import {
 import { hasLifetimeLicense } from '@/lib/plan-limits'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     const orgId = user.organizationId
+    organizationId = orgId
     const canSeeOrders = user.isOwner || user.isMaster || user.permissions.ordens_servico === true
     const canSeeClients = user.isOwner || user.isMaster || user.permissions.clientes === true
     const canSeeFinance = user.isOwner || user.isMaster || user.permissions.financeiro === true
@@ -510,7 +512,7 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/dashboard/stats]', error); console.error('[GET /api/dashboard/stats]', error)
+    logServerError('[GET /api/dashboard/stats]', error, undefined, organizationId); console.error('[GET /api/dashboard/stats]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

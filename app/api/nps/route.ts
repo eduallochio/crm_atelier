@@ -8,8 +8,10 @@ import { logServerError } from '@/lib/log-error'
 const MIN_ACCOUNT_AGE_DAYS = 14
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     const [existing] = await db
       .select({
@@ -58,14 +60,16 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/nps]', error)
+    logServerError('[GET /api/nps]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     if (user.impersonating) {
       return NextResponse.json({ error: 'Não disponível durante impersonation' }, { status: 403 })
     }
@@ -101,7 +105,7 @@ export async function POST(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/nps]', error)
+    logServerError('[POST /api/nps]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

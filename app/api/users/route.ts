@@ -26,10 +26,12 @@ async function getMaxUsersFree(): Promise<number> {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'configuracoes')
     const orgId = user.organizationId
+    organizationId = orgId
 
     const supabase = createServiceClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -82,14 +84,16 @@ export async function GET() {
     if ((error as Error).message === 'FORBIDDEN') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     }
-    logServerError('[GET /api/users]', error); console.error('[GET /api/users]', error)
+    logServerError('[GET /api/users]', error, undefined, organizationId); console.error('[GET /api/users]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(req: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     // Somente owner pode convidar usuários
     if (!user.isOwner) {
@@ -172,7 +176,7 @@ export async function POST(req: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/users]', error); console.error('[POST /api/users]', error)
+    logServerError('[POST /api/users]', error, undefined, organizationId); console.error('[POST /api/users]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

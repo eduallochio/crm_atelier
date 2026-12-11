@@ -7,9 +7,11 @@ import { eq, and } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const { id } = await params
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     if (!user.isOwner) {
       return NextResponse.json({ error: 'Apenas o proprietário pode alterar permissões' }, { status: 403 })
@@ -53,15 +55,17 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     if ((error as Error).message === 'SUSPENDED')
       return NextResponse.json({ error: 'Conta suspensa' }, { status: 403 })
-    logServerError('[PUT /api/users/:id/permissions]', error)
+    logServerError('[PUT /api/users/:id/permissions]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  let organizationId: string | undefined
   try {
     const { id } = await params
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     if (!user.isOwner) {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
@@ -81,7 +85,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED')
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-    logServerError('[GET /api/users/:id/permissions]', error)
+    logServerError('[GET /api/users/:id/permissions]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

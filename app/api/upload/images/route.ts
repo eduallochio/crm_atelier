@@ -12,8 +12,10 @@ function getStorageClient() {
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     const formData = await request.formData()
     const file = formData.get('file') as File | null
@@ -43,7 +45,7 @@ export async function POST(request: Request) {
       })
 
     if (error) {
-      logServerError('[upload/images] Storage error:', error); console.error('[upload/images] Storage error:', error)
+      logServerError('[upload/images] Storage error:', error, undefined, organizationId); console.error('[upload/images] Storage error:', error)
       return NextResponse.json({ error: 'Erro ao salvar arquivo' }, { status: 500 })
     }
 
@@ -56,7 +58,7 @@ export async function POST(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/upload/images]', error); console.error('[POST /api/upload/images]', error)
+    logServerError('[POST /api/upload/images]', error, undefined, organizationId); console.error('[POST /api/upload/images]', error)
     return NextResponse.json({ error: 'Erro ao fazer upload' }, { status: 500 })
   }
 }

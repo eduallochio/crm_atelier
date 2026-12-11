@@ -18,8 +18,10 @@ const DEFAULTS = {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     // Leitura também é permitida com a permissão de OS (não só "configuracoes")
     // — o formulário de nova OS precisa saber se Embalagem/Taxa de Urgência
     // estão ligadas, mesmo para quem não administra Configurações.
@@ -87,15 +89,17 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/settings/system]', error)
+    logServerError('[GET /api/settings/system]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function PUT(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'configuracoes')
+    organizationId = user.organizationId
     const body = await request.json()
 
     // Embalagem (e Horário de Retirada/Taxa de Urgência, em /api/settings/orders)
@@ -174,7 +178,7 @@ export async function PUT(request: Request) {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[PUT /api/settings/system]', error)
+    logServerError('[PUT /api/settings/system]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

@@ -6,8 +6,10 @@ import { eq, desc } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     const [latest] = await db
       .select({
@@ -25,14 +27,16 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/testimonials]', error)
+    logServerError('[GET /api/testimonials]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function POST(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     if (user.impersonating) {
       return NextResponse.json({ error: 'Não disponível durante impersonation' }, { status: 403 })
     }
@@ -62,7 +66,7 @@ export async function POST(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/testimonials]', error)
+    logServerError('[POST /api/testimonials]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

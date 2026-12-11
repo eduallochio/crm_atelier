@@ -63,8 +63,10 @@ function mapRow(row: {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     // Leitura também é permitida com a permissão de OS (não só "configuracoes")
     // — o aviso padrão da ordem (ordem_aviso_ativo/texto) é usado ao abrir o
     // formulário de nova OS, mesmo para quem não administra Configurações.
@@ -95,15 +97,17 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/settings/notifications]', error); console.error('[GET /api/settings/notifications]', error)
+    logServerError('[GET /api/settings/notifications]', error, undefined, organizationId); console.error('[GET /api/settings/notifications]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function PUT(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'configuracoes')
+    organizationId = user.organizationId
     const body = await request.json()
 
     const values = {
@@ -161,7 +165,7 @@ export async function PUT(request: Request) {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[PUT /api/settings/notifications]', error); console.error('[PUT /api/settings/notifications]', error)
+    logServerError('[PUT /api/settings/notifications]', error, undefined, organizationId); console.error('[PUT /api/settings/notifications]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

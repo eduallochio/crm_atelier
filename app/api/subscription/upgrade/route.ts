@@ -10,8 +10,10 @@ import { logServerError } from '@/lib/log-error'
 // POST /api/subscription/upgrade
 // Troca ciclo MONTHLY → YEARLY da assinatura ativa no Asaas
 export async function POST() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     const [org] = await db
       .select({
@@ -68,7 +70,7 @@ export async function POST() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/subscription/upgrade]', error)
+    logServerError('[POST /api/subscription/upgrade]', error, undefined, organizationId)
     const msg = (error as Error).message ?? ''
     const friendly = msg.includes('Asaas')
       ? `Erro no gateway: ${msg.split('→')[1]?.trim() ?? msg}`

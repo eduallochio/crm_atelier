@@ -64,8 +64,10 @@ function mapRow(row: {
 }
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     // Leitura também é permitida com a permissão de OS (não só "configuracoes")
     // — o formulário de nova OS precisa saber se horário de retirada/taxa de
     // urgência estão ligados, mesmo para quem não administra Configurações.
@@ -96,15 +98,17 @@ export async function GET() {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[GET /api/settings/orders]', error); console.error('[GET /api/settings/orders]', error)
+    logServerError('[GET /api/settings/orders]', error, undefined, organizationId); console.error('[GET /api/settings/orders]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function PUT(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
     assertPermission(user, 'configuracoes')
+    organizationId = user.organizationId
     const body = await request.json()
 
     // Ignora silenciosamente tentativa de ligar via API direta quando a org é Free
@@ -165,7 +169,7 @@ export async function PUT(request: Request) {
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
-    logServerError('[PUT /api/settings/orders]', error); console.error('[PUT /api/settings/orders]', error)
+    logServerError('[PUT /api/settings/orders]', error, undefined, organizationId); console.error('[PUT /api/settings/orders]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

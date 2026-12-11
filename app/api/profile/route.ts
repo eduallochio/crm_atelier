@@ -7,8 +7,10 @@ import { createClient } from '@/lib/supabase/server'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     const supabase = await createClient()
 
     const [rows, { data: authData }] = await Promise.all([
@@ -45,14 +47,16 @@ export async function GET() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[GET /api/profile]', error); console.error('[GET /api/profile]', error)
+    logServerError('[GET /api/profile]', error, undefined, organizationId); console.error('[GET /api/profile]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }
 
 export async function PUT(request: Request) {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
     const body = await request.json()
     const supabase = await createClient()
 
@@ -110,7 +114,7 @@ export async function PUT(request: Request) {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[PUT /api/profile]', error); console.error('[PUT /api/profile]', error)
+    logServerError('[PUT /api/profile]', error, undefined, organizationId); console.error('[PUT /api/profile]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }
 }

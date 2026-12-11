@@ -7,8 +7,10 @@ import { cancelSubscription } from '@/lib/asaas'
 import { logServerError } from '@/lib/log-error'
 
 export async function POST() {
+  let organizationId: string | undefined
   try {
     const user = await requireAuth()
+    organizationId = user.organizationId
 
     const [org] = await db
       .select({
@@ -43,7 +45,7 @@ export async function POST() {
     if ((error as Error).message === 'UNAUTHORIZED') {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
     }
-    logServerError('[POST /api/subscription/cancel]', error)
+    logServerError('[POST /api/subscription/cancel]', error, undefined, organizationId)
     return NextResponse.json({ error: 'Erro ao cancelar assinatura. Tente novamente.' }, { status: 500 })
   }
 }
