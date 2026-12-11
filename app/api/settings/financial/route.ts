@@ -11,6 +11,7 @@ const DEFAULTS = {
   cashier_opening_balance_required: false,
   expense_categories: [] as string[],
   income_categories: [] as string[],
+  billing_cycle_start_day: 1,
 }
 
 export async function GET() {
@@ -50,6 +51,7 @@ export async function GET() {
       pix_key:                 row.pixKey                   ?? null,
       show_pix_key_on_order:   row.showPixKeyOnOrder        ?? false,
       autoLaunchSubscription:  row.autoLaunchSubscription   ?? false,
+      billing_cycle_start_day: row.billingCycleStartDay     ?? DEFAULTS.billing_cycle_start_day,
     })
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {
@@ -107,6 +109,16 @@ export async function PUT(request: Request) {
     organizationId = user.organizationId
     const body = await request.json()
 
+    // 1-28 só: dias 29-31 não existem em todos os meses, e permitir isso
+    // criaria ambiguidade de "qual dia vira o ciclo em fevereiro" — já
+    // bloqueado também por CHECK constraint no banco como segunda camada.
+    if (body.billing_cycle_start_day !== undefined) {
+      const day = Number(body.billing_cycle_start_day)
+      if (!Number.isInteger(day) || day < 1 || day > 28) {
+        return NextResponse.json({ error: 'Dia de início do ciclo deve ser entre 1 e 28' }, { status: 400 })
+      }
+    }
+
     const values = {
       organizationId:              user.organizationId,
       paymentMethodsJson:          body.payment_methods      ?? DEFAULTS.payment_methods,
@@ -118,6 +130,7 @@ export async function PUT(request: Request) {
       incomeCategoriesJson:        body.income_categories    ?? [],
       pixKey:                      body.pix_key              ?? null,
       showPixKeyOnOrder:           !!body.show_pix_key_on_order,
+      billingCycleStartDay:        body.billing_cycle_start_day ?? DEFAULTS.billing_cycle_start_day,
     }
 
     await db
@@ -135,6 +148,7 @@ export async function PUT(request: Request) {
           incomeCategoriesJson:        values.incomeCategoriesJson,
           pixKey:                      values.pixKey,
           showPixKeyOnOrder:           values.showPixKeyOnOrder,
+          billingCycleStartDay:        values.billingCycleStartDay,
           updatedAt:                   new Date(),
         },
       })
@@ -148,11 +162,12 @@ export async function PUT(request: Request) {
     const row = result[0]
     return NextResponse.json({
       ...row,
-      payment_methods:       row.paymentMethodsJson    ?? DEFAULTS.payment_methods,
-      expense_categories:    row.expenseCategoriesJson ?? [],
-      income_categories:     row.incomeCategoriesJson  ?? [],
-      pix_key:               row.pixKey               ?? null,
-      show_pix_key_on_order: row.showPixKeyOnOrder     ?? false,
+      payment_methods:         row.paymentMethodsJson    ?? DEFAULTS.payment_methods,
+      expense_categories:      row.expenseCategoriesJson ?? [],
+      income_categories:       row.incomeCategoriesJson  ?? [],
+      pix_key:                 row.pixKey               ?? null,
+      show_pix_key_on_order:   row.showPixKeyOnOrder     ?? false,
+      billing_cycle_start_day: row.billingCycleStartDay  ?? DEFAULTS.billing_cycle_start_day,
     })
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {

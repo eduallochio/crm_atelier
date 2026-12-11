@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server'
 import { requireAuth, assertPermission } from '@/lib/auth/session'
 import { db } from '@/lib/db'
-import { orgReceivables, orgPayables, orgTransactions, orgFinancialCategories } from '@/lib/db/schema'
+import { orgReceivables, orgPayables, orgTransactions, orgFinancialCategories, orgFinancialSettings } from '@/lib/db/schema'
 import { eq, and, gte, lte, lt, isNull, sql as drizzleSql } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 import { requireProPlan } from '@/lib/plan-limits'
+import { getBillingCycleRange } from '@/lib/utils/date-utils'
 
-function getPeriodDates(period: string) {
+// billingCycleStartDay=1 (padrão) reproduz exatamente o mês calendário de
+// sempre — organizações que nunca configuraram isso não são afetadas.
+function getPeriodDates(period: string, billingCycleStartDay: number) {
   const now = new Date()
   switch (period) {
     case '7days': {
@@ -21,21 +24,15 @@ function getPeriodDates(period: string) {
       start.setHours(0, 0, 0, 0)
       return { start, end: now }
     }
-    case 'lastMonth': {
-      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-      const end = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59)
-      return { start, end }
-    }
+    case 'lastMonth':
+      return getBillingCycleRange(now, billingCycleStartDay, 1)
     case 'all': {
       const start = new Date(2000, 0, 1)
       return { start, end: now }
     }
     case 'thisMonth':
-    default: {
-      const start = new Date(now.getFullYear(), now.getMonth(), 1)
-      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)
-      return { start, end }
-    }
+    default:
+      return getBillingCycleRange(now, billingCycleStartDay, 0)
   }
 }
 
@@ -48,7 +45,15 @@ export async function GET(request: Request) {
     await requireProPlan(user.organizationId)
     const { searchParams } = new URL(request.url)
     const period = searchParams.get('period') || 'thisMonth'
-    const { start: startOfMonth, end: endOfMonth } = getPeriodDates(period)
+
+    const [finSettings] = await db
+      .select({ billingCycleStartDay: orgFinancialSettings.billingCycleStartDay })
+      .from(orgFinancialSettings)
+      .where(eq(orgFinancialSettings.organizationId, user.organizationId))
+      .limit(1)
+    const billingCycleStartDay = finSettings?.billingCycleStartDay ?? 1
+
+    const { start: startOfMonth, end: endOfMonth } = getPeriodDates(period, billingCycleStartDay)
 
     const now = new Date()
     const in7Days = new Date()
@@ -162,10 +167,9 @@ export async function GET(request: Request) {
     // ── Cash flow: last 6 months ───────────────────────────────────────────────
     const fluxoCaixa = []
     for (let i = 5; i >= 0; i--) {
-      const d = new Date()
-      d.setMonth(d.getMonth() - i)
-      const primeiro = toDateStr(new Date(d.getFullYear(), d.getMonth(), 1))
-      const ultimo   = toDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 0))
+      const { start: cicloStart, end: cicloEnd } = getBillingCycleRange(now, billingCycleStartDay, i)
+      const primeiro = toDateStr(cicloStart)
+      const ultimo   = toDateStr(cicloEnd)
 
       const [cf] = await db
         .select({
@@ -210,8 +214,12 @@ export async function GET(request: Request) {
 
       const entradas = Number(cf.entradas)
       const saidas   = Number(cf.saidas)
-      const mes         = d.toLocaleString('pt-BR', { month: 'short', year: 'numeric' })
-      const mesCompleto = d.toLocaleString('pt-BR', { month: 'long',  year: 'numeric' })
+      // Rotula pelo mês em que o ciclo termina — com startDay=1 (padrão)
+      // cicloEnd cai no mesmo mês de sempre; com um ciclo deslocado (ex:
+      // 5/nov a 4/dez), rotular por "dezembro" é o que o usuário espera ao
+      // pensar em "faturamento de dezembro", mesmo fechando antes do dia 31.
+      const mes         = cicloEnd.toLocaleString('pt-BR', { month: 'short', year: 'numeric' })
+      const mesCompleto = cicloEnd.toLocaleString('pt-BR', { month: 'long',  year: 'numeric' })
       fluxoCaixa.push({ mes, mesCompleto, entradas, saidas, saldo: entradas - saidas })
     }
 

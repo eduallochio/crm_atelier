@@ -51,12 +51,15 @@ export function FinancialSettingsForm() {
   const [pixKey, setPixKey] = useState('')
   const [showPixOnOrder, setShowPixOnOrder] = useState(false)
   const [pixSaving, setPixSaving] = useState(false)
+  const [billingCycleStartDay, setBillingCycleStartDay] = useState(1)
+  const [cycleSaving, setCycleSaving] = useState(false)
 
   // Sync local state when financial settings load
   useEffect(() => {
     if (financialSettings) {
       setPixKey(financialSettings.pix_key || '')
       setShowPixOnOrder(financialSettings.show_pix_key_on_order || false)
+      setBillingCycleStartDay(financialSettings.billing_cycle_start_day || 1)
     }
   }, [financialSettings])
 
@@ -75,12 +78,38 @@ export function FinancialSettingsForm() {
         income_categories: financialSettings.income_categories,
         pix_key: pixKey,
         show_pix_key_on_order: showPixOnOrder,
+        billing_cycle_start_day: financialSettings.billing_cycle_start_day,
       })
       toast.success('Configurações PIX salvas!')
     } catch {
       toast.error('Erro ao salvar configurações PIX')
     } finally {
       setPixSaving(false)
+    }
+  }
+
+  const handleSaveBillingCycle = async () => {
+    if (!financialSettings) return
+    setCycleSaving(true)
+    try {
+      await updateFinancialSettings.mutateAsync({
+        organization_id: financialSettings.organization_id,
+        payment_methods: financialSettings.payment_methods,
+        cashier_requires_opening: financialSettings.cashier_requires_opening,
+        cashier_opening_balance_required: financialSettings.cashier_opening_balance_required,
+        late_fee_percentage: financialSettings.late_fee_percentage,
+        interest_rate_per_month: financialSettings.interest_rate_per_month,
+        expense_categories: financialSettings.expense_categories,
+        income_categories: financialSettings.income_categories,
+        pix_key: financialSettings.pix_key,
+        show_pix_key_on_order: financialSettings.show_pix_key_on_order,
+        billing_cycle_start_day: billingCycleStartDay,
+      })
+      toast.success('Ciclo financeiro salvo!')
+    } catch {
+      toast.error('Erro ao salvar ciclo financeiro')
+    } finally {
+      setCycleSaving(false)
     }
   }
 
@@ -295,6 +324,46 @@ export function FinancialSettingsForm() {
           >
             {pixSaving && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
             Salvar configurações PIX
+          </Button>
+        </div>
+      </Card>
+
+      {/* Ciclo financeiro */}
+      <Card className="p-6">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold">Ciclo Financeiro</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Define em que dia do mês os relatórios financeiros (resumo, fluxo de caixa) começam a contar — útil se o seu "mês" não vai do dia 1 ao último dia
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="billing_cycle_start_day">Dia de início do ciclo</Label>
+            <select
+              id="billing_cycle_start_day"
+              value={billingCycleStartDay}
+              onChange={(e) => setBillingCycleStartDay(Number(e.target.value))}
+              className="flex h-10 w-full max-w-[160px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                <option key={day} value={day}>Dia {day}</option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              {billingCycleStartDay === 1
+                ? 'Padrão: o mês conta do dia 1 ao último dia, como no calendário normal.'
+                : `O ciclo atual vai do dia ${billingCycleStartDay} até o dia ${billingCycleStartDay === 1 ? 31 : billingCycleStartDay - 1} do mês seguinte.`}
+            </p>
+          </div>
+
+          <Button
+            onClick={handleSaveBillingCycle}
+            disabled={cycleSaving}
+            size="sm"
+          >
+            {cycleSaving && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
+            Salvar ciclo financeiro
           </Button>
         </div>
       </Card>

@@ -41,6 +41,7 @@ export const financialSettingsSchema = z.object({
   income_categories: z.array(z.string()).optional(),
   pix_key: z.string().optional(),
   show_pix_key_on_order: z.boolean().optional(),
+  billing_cycle_start_day: z.number().int().min(1).max(28).optional(),
 })
 
 export const notificationSettingsSchema = z.object({

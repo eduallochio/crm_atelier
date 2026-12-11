@@ -12,6 +12,36 @@ export function formatDateOnly(value: string | null | undefined): string {
   return `${m[3]}/${m[2]}/${m[1]}`
 }
 
+/**
+ * Calcula o início/fim do "ciclo financeiro" de uma organização (ex: dia 5
+ * a dia 4 do mês seguinte, em vez do mês calendário 1º-ao-último-dia).
+ * `startDay` vem de org_financial_settings.billing_cycle_start_day (1-28).
+ *
+ * `cyclesAgo` desloca o resultado em ciclos completos pra trás (0 = ciclo
+ * que contém `reference`, 1 = ciclo anterior, etc.) — usado tanto para
+ * "mês atual"/"mês passado" quanto para o gráfico de fluxo de caixa dos
+ * últimos N ciclos.
+ *
+ * Com startDay=1 o resultado é idêntico ao mês calendário de sempre (nenhum
+ * impacto em organizações que nunca configuraram isso).
+ */
+export function getBillingCycleRange(reference: Date, startDay: number, cyclesAgo: number = 0): { start: Date; end: Date } {
+  // Se o dia da referência ainda não chegou no startDay deste mês, o ciclo
+  // atual começou no mês anterior (ex: startDay=5, referência dia 3 →
+  // ciclo corrente é 5/mês-passado a 4/este-mês).
+  const refDay = reference.getDate()
+  // cycleAnchorMonth pode sair do range 0-11 (negativo em cyclesAgo grande,
+  // ou virada de ano) — não é um bug: o construtor Date() do JS normaliza
+  // monthIndex fora de 0-11 automaticamente, recalculando o ano certo
+  // (ex: new Date(2027, -1, 5) vira 5/dez/2026). Testado manualmente com
+  // cyclesAgo até 13 cruzando duas viradas de ano, sem overlap nem gap.
+  const cycleAnchorMonth = reference.getMonth() - (refDay < startDay ? 1 : 0) - cyclesAgo
+
+  const start = new Date(reference.getFullYear(), cycleAnchorMonth, startDay, 0, 0, 0, 0)
+  const end = new Date(reference.getFullYear(), cycleAnchorMonth + 1, startDay - 1, 23, 59, 59, 999)
+  return { start, end }
+}
+
 export function getRelativeTime(date: string | Date): string {
   const now = new Date()
   const then = new Date(date)

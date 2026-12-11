@@ -521,6 +521,12 @@ export const orgFinancialSettings = pgTable('org_financial_settings', {
   pixKey:                      text('pix_key'),
   showPixKeyOnOrder:           boolean('show_pix_key_on_order').notNull().default(false),
   autoLaunchSubscription:      boolean('auto_launch_subscription').notNull().default(false),
+  // Dia do mês em que o ciclo financeiro da organização começa (1-28, nunca
+  // 29-31 — evita ambiguidade em meses com menos dias). Default 1 = mês
+  // calendário normal, comportamento idêntico ao que já existia antes deste
+  // campo. "Mês" nos relatórios financeiros (/api/financial/stats) passa a
+  // significar esse ciclo em vez do 1º-ao-último-dia quando != 1.
+  billingCycleStartDay:        integer('billing_cycle_start_day').notNull().default(1),
   updatedAt:                   timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })
 

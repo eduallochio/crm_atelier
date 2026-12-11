@@ -54,6 +54,9 @@ export interface FinancialSettings {
   // PIX
   pix_key?: string
   show_pix_key_on_order: boolean
+  // Dia do mês em que o ciclo financeiro da organização começa (1-28).
+  // Default 1 = mês calendário normal.
+  billing_cycle_start_day: number
   updated_at: string
 }
 
