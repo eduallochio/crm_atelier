@@ -10,6 +10,7 @@ import {
   sendPagamentoConfirmado,
   sendPagamentoAtrasado,
   sendAssinaturaCancelada,
+  sendCobrancaGerada,
 } from '@/lib/email'
 
 const WEBHOOK_TOKEN = process.env.ASAAS_WEBHOOK_TOKEN ?? ''
@@ -624,6 +625,8 @@ export async function POST(req: NextRequest) {
         .select({
           id: organizations.id,
           name: organizations.name,
+          email: organizations.email,
+          asaasCycle: organizations.asaasCycle,
           firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
           subscriptionNextDueDate: organizations.subscriptionNextDueDate,
         })
@@ -675,7 +678,23 @@ export async function POST(req: NextRequest) {
             .where(eq(organizations.id, org.id))
         }
         console.log(`[webhook/asaas] PAYMENT_CREATED → org ${org.id} (${org.name}) · vencimento ${payment.dueDate} · valor R$ ${payment.value}`)
-        // TODO: enviar email de aviso de renovação para o usuário
+
+        // Aviso de renovação — só para cobrança automática (cartão/boleto).
+        // PIX já tem aviso próprio (sendPixAguardando, disparado no checkout
+        // e no cron de renovação de PIX avulso); enviar aqui duplicaria.
+        if (org.email && payment.billingType !== 'PIX') {
+          const forma = payment.billingType === 'CREDIT_CARD' ? 'cartão de crédito' : 'boleto'
+          const vencimento = payment.dueDate
+            ? format(new Date(`${payment.dueDate}T12:00:00`), 'dd/MM/yyyy')
+            : '—'
+          await sendCobrancaGerada({
+            to: org.email,
+            ciclo: org.asaasCycle === 'YEARLY' ? 'anual' : 'mensal',
+            forma,
+            valor: `R$ ${Number(payment.value ?? 0).toFixed(2).replace('.', ',')}`,
+            vencimento,
+          }).catch(err => logServerError('[webhook/asaas] email cobrança gerada', err, undefined, org.id))
+        }
       }
       return NextResponse.json({ ok: true })
     }

@@ -164,6 +164,27 @@ export async function sendPixAguardando(options: {
   })
 }
 
+export async function sendCobrancaGerada(options: {
+  to: string
+  ciclo: string
+  forma: string
+  valor: string
+  vencimento: string
+}) {
+  const html = fill(loadTemplate('10-cobranca-gerada.html'), {
+    ciclo: options.ciclo,
+    forma: options.forma,
+    valor: options.valor,
+    vencimento: options.vencimento,
+  })
+  await send({
+    to: options.to,
+    subject: 'Sua próxima cobrança já foi gerada',
+    html,
+    from: FROM_FINANCE,
+  })
+}
+
 export async function sendPagamentoAtrasado(options: {
   to: string
   ciclo: string
