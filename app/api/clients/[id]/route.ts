@@ -112,6 +112,12 @@ export async function DELETE(
     }
     if ((error as Error).message === 'FORBIDDEN')
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
+    // org_receivables.client_id é onDelete: 'no action' — cliente com conta a
+    // receber vinculada nunca pode ser excluído; retorna mensagem clara em
+    // vez do genérico 500 (código 23503 = foreign_key_violation no Postgres)
+    if ((error as { code?: string }).code === '23503') {
+      return NextResponse.json({ error: 'Cliente possui contas a receber vinculadas e não pode ser excluído' }, { status: 400 })
+    }
     logServerError('[DELETE /api/clients/:id]', error, undefined, organizationId); console.error('[DELETE /api/clients/:id]', error)
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 })
   }

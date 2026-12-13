@@ -13,18 +13,19 @@ const DEFAULTS = [
 ]
 
 async function seedDefaults(organizationId: string) {
-  // INSERT apenas se não existir nenhum registro para esta org (atômico via CTE)
+  // ON CONFLICT DO NOTHING (não WHERE NOT EXISTS) — duas requisições concorrentes
+  // (ex: StrictMode disparando o GET duas vezes) podem passar pela checagem de
+  // count === 0 antes de qualquer uma commitar; o ON CONFLICT usa a constraint
+  // idx_payment_methods_org_tipo (organization_id, tipo) para tornar isso seguro
+  // independente de timing, em vez de confiar numa subquery não-atômica
   await db.execute(drizzleSql`
     INSERT INTO org_payment_methods (organization_id, nome, tipo, ativo, sort_order)
-    SELECT * FROM (VALUES
+    VALUES
       (${organizationId}::uuid, 'Dinheiro',          'dinheiro',       true, 1),
       (${organizationId}::uuid, 'Pix',               'pix',            true, 2),
       (${organizationId}::uuid, 'Cartão de Crédito', 'cartao_credito', true, 3),
       (${organizationId}::uuid, 'Cartão de Débito',  'cartao_debito',  true, 4)
-    ) AS v(organization_id, nome, tipo, ativo, sort_order)
-    WHERE NOT EXISTS (
-      SELECT 1 FROM org_payment_methods WHERE organization_id = ${organizationId}::uuid
-    )
+    ON CONFLICT (organization_id, tipo) DO NOTHING
   `)
 }
 
