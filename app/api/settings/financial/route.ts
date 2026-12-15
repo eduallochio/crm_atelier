@@ -12,6 +12,12 @@ const DEFAULTS = {
   expense_categories: [] as string[],
   income_categories: [] as string[],
   billing_cycle_start_day: 1,
+  valor_hora_padrao: null as number | null,
+  pricing_modo_padrao: null as string | null,
+  pricing_margem_padrao: null as number | null,
+  pricing_multiplicador_padrao: null as number | null,
+  custo_fixo_mensal: null as number | null,
+  servicos_esperados_mes: null as number | null,
 }
 
 export async function GET() {
@@ -52,6 +58,12 @@ export async function GET() {
       show_pix_key_on_order:   row.showPixKeyOnOrder        ?? false,
       autoLaunchSubscription:  row.autoLaunchSubscription   ?? false,
       billing_cycle_start_day: row.billingCycleStartDay     ?? DEFAULTS.billing_cycle_start_day,
+      valor_hora_padrao:            row.valorHoraPadrao            != null ? Number(row.valorHoraPadrao) : null,
+      pricing_modo_padrao:          row.pricingModoPadrao          ?? null,
+      pricing_margem_padrao:        row.pricingMargemPadrao        != null ? Number(row.pricingMargemPadrao) : null,
+      pricing_multiplicador_padrao: row.pricingMultiplicadorPadrao != null ? Number(row.pricingMultiplicadorPadrao) : null,
+      custo_fixo_mensal:            row.custoFixoMensal            != null ? Number(row.custoFixoMensal) : null,
+      servicos_esperados_mes:       row.servicosEsperadosMes       ?? null,
     })
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {
@@ -123,6 +135,15 @@ export async function PUT(request: Request) {
       }
     }
 
+    // Margem percentual da calculadora de precificação — mesma faixa
+    // validada no Zod (lib/validations/settings.ts), reforçada aqui
+    if (body.pricing_margem_padrao !== undefined && body.pricing_margem_padrao !== null) {
+      const margem = Number(body.pricing_margem_padrao)
+      if (isNaN(margem) || margem < 0 || margem > 99) {
+        return NextResponse.json({ error: 'Margem de precificação deve ser entre 0 e 99' }, { status: 400 })
+      }
+    }
+
     const values = {
       organizationId:              user.organizationId,
       paymentMethodsJson:          body.payment_methods      ?? DEFAULTS.payment_methods,
@@ -135,6 +156,12 @@ export async function PUT(request: Request) {
       pixKey:                      body.pix_key              ?? null,
       showPixKeyOnOrder:           !!body.show_pix_key_on_order,
       billingCycleStartDay:        body.billing_cycle_start_day ?? DEFAULTS.billing_cycle_start_day,
+      valorHoraPadrao:             body.valor_hora_padrao             ?? null,
+      pricingModoPadrao:           body.pricing_modo_padrao           ?? null,
+      pricingMargemPadrao:         body.pricing_margem_padrao         ?? null,
+      pricingMultiplicadorPadrao:  body.pricing_multiplicador_padrao  ?? null,
+      custoFixoMensal:             body.custo_fixo_mensal             ?? null,
+      servicosEsperadosMes:        body.servicos_esperados_mes        ?? null,
     }
 
     await db
@@ -153,6 +180,12 @@ export async function PUT(request: Request) {
           pixKey:                      values.pixKey,
           showPixKeyOnOrder:           values.showPixKeyOnOrder,
           billingCycleStartDay:        values.billingCycleStartDay,
+          valorHoraPadrao:             values.valorHoraPadrao,
+          pricingModoPadrao:           values.pricingModoPadrao,
+          pricingMargemPadrao:         values.pricingMargemPadrao,
+          pricingMultiplicadorPadrao:  values.pricingMultiplicadorPadrao,
+          custoFixoMensal:             values.custoFixoMensal,
+          servicosEsperadosMes:        values.servicosEsperadosMes,
           updatedAt:                   new Date(),
         },
       })
@@ -172,6 +205,12 @@ export async function PUT(request: Request) {
       pix_key:                 row.pixKey               ?? null,
       show_pix_key_on_order:   row.showPixKeyOnOrder     ?? false,
       billing_cycle_start_day: row.billingCycleStartDay  ?? DEFAULTS.billing_cycle_start_day,
+      valor_hora_padrao:            row.valorHoraPadrao            != null ? Number(row.valorHoraPadrao) : null,
+      pricing_modo_padrao:          row.pricingModoPadrao          ?? null,
+      pricing_margem_padrao:        row.pricingMargemPadrao        != null ? Number(row.pricingMargemPadrao) : null,
+      pricing_multiplicador_padrao: row.pricingMultiplicadorPadrao != null ? Number(row.pricingMultiplicadorPadrao) : null,
+      custo_fixo_mensal:            row.custoFixoMensal            != null ? Number(row.custoFixoMensal) : null,
+      servicos_esperados_mes:       row.servicosEsperadosMes       ?? null,
     })
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED') {

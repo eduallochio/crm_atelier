@@ -34,7 +34,9 @@ export const metadata: Metadata = {
     "gestão de clientes",
     "software para costureira",
     "gestão financeira ateliê",
-    "sistema para artesanato"
+    "sistema para artesanato",
+    "calculadora de precificação para ateliê",
+    "como precificar costura"
   ],
   authors: [{ name: "Meu Atelier" }],
   creator: "Meu Atelier",

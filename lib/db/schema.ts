@@ -527,6 +527,17 @@ export const orgFinancialSettings = pgTable('org_financial_settings', {
   // campo. "Mês" nos relatórios financeiros (/api/financial/stats) passa a
   // significar esse ciclo em vez do 1º-ao-último-dia quando != 1.
   billingCycleStartDay:        integer('billing_cycle_start_day').notNull().default(1),
+  // Precificação (plano Pro) — valor-hora padrão e último modo/parâmetro
+  // usados na calculadora de preço, pra pré-selecionar da próxima vez
+  valorHoraPadrao:             numeric('valor_hora_padrao', { precision: 10, scale: 2 }),
+  pricingModoPadrao:           text('pricing_modo_padrao'), // 'markup_sobre_venda' | 'multiplicador' | 'manual'
+  pricingMargemPadrao:         numeric('pricing_margem_padrao', { precision: 5, scale: 2 }),
+  pricingMultiplicadorPadrao:  numeric('pricing_multiplicador_padrao', { precision: 5, scale: 2 }),
+  // Rateio de custo fixo (aluguel, luz, internet...) na precificação — erro
+  // comum apontado por Sebrae/Itaú Empresas é cobrar só material + mão de
+  // obra e nunca recuperar o custo fixo do negócio
+  custoFixoMensal:             numeric('custo_fixo_mensal', { precision: 10, scale: 2 }),
+  servicosEsperadosMes:        integer('servicos_esperados_mes'),
   updatedAt:                   timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })
 

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   Check, X, FileText, Wallet, Users, Scissors,
   BarChart3, ArrowRight,
-  Bell, Shield, MessageCircle, Printer, Package,
+  Bell, Shield, MessageCircle, Printer, Package, Calculator,
 } from 'lucide-react'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -118,6 +118,7 @@ const FEATURES = [
   { Icon: MessageCircle, title: 'Envio por WhatsApp', desc: 'Envie o resumo da OS direto para o cliente via WhatsApp com um clique. Comunicação rápida e profissional.' },
   { Icon: Printer, title: 'Impressão térmica', desc: 'Imprima comprovantes em impressoras térmicas de 58mm ou 80mm. Configurável por ateliê.' },
   { Icon: Package, title: 'Controle de estoque', desc: 'Gerencie materiais e insumos. Baixa automática ao concluir uma OS. Alertas de estoque mínimo.' },
+  { Icon: Calculator, title: 'Calculadora de precificação', desc: 'Calcule o preço ideal de cada serviço a partir do custo dos materiais, tempo de trabalho e a margem que você quiser.' },
   { Icon: Bell, title: 'Alertas inteligentes', desc: 'Ordens atrasadas, contas vencidas e aniversários de clientes — tudo sinalizado no menu lateral em tempo real.' },
   { Icon: Shield, title: 'Dados seguros e isolados', desc: 'Arquitetura multi-tenant: cada ateliê tem seus dados completamente separados. Conformidade total com a LGPD.' },
 ]
@@ -171,6 +172,7 @@ function defaultFaq(plans: PublicPlan[]): Faq[] {
     { question: 'Meus dados e os das minhas clientes ficam seguros?', answer: 'Sim. Cada ateliê tem seus dados completamente separados dos demais, e o sistema segue a LGPD.' },
     { question: 'Consigo enviar a ordem de serviço para a cliente?', answer: 'Sim. Com um clique você envia o resumo da OS pelo WhatsApp, e também pode imprimir o comprovante em impressoras térmicas de 58mm ou 80mm.' },
     { question: 'O sistema emite nota fiscal?', answer: 'Ainda não. O sistema gera o recibo/comprovante da ordem de serviço em PDF e por WhatsApp, mas não emite nota fiscal eletrônica (NF-e/NFS-e).' },
+    { question: 'O sistema ajuda a calcular o preço dos meus serviços?', answer: 'Sim. No plano Pro, você tem uma calculadora de precificação que sugere o preço ideal a partir do custo dos materiais, do tempo de trabalho e da margem de lucro desejada.' },
   )
   const fu = users(free), pu = users(pro)
   if (free && pro && fu && pu) {
@@ -329,6 +331,7 @@ function Landing() {
     url: SITE_URL,
     image: `${SITE_URL}/og-image.png`,
     description: 'Gerencie clientes, ordens de serviço e finanças em um único lugar. Feito especialmente para costureiras e proprietárias de ateliê.',
+    featureList: FEATURES.map((f) => f.title),
     publisher: { '@type': 'Organization', name: 'Meu Atelier', url: SITE_URL, logo: `${SITE_URL}/logo-512.png` },
     offers: plans.map((p) => ({
       '@type': 'Offer',

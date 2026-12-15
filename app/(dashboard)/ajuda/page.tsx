@@ -7,6 +7,7 @@ import { MASTER_DETAIL_CSS } from '@/components/dashboard/master-detail-css'
 import {
   Printer, LayoutDashboard, Users, Scissors, FileText, DollarSign, Package, Settings,
   Wallet, ReceiptText, ArrowLeftRight, Truck, Bell, BookOpen, HelpCircle, Smartphone, X, ZoomIn,
+  Calculator,
 } from 'lucide-react'
 
 const TOC: [string, string][] = [
@@ -14,6 +15,7 @@ const TOC: [string, string][] = [
   ['2', 'Dashboard'],
   ['3', 'Clientes'],
   ['4', 'Serviços'],
+  ['4.1', 'Precificação'],
   ['5', 'Ordens de serviço'],
   ['6', 'Financeiro'],
   ['6.1', 'Caixa'],
@@ -342,6 +344,26 @@ export default function AjudaPage() {
                 'Em “Materiais e custo”, escolha o produto, informe a quantidade e adicione.',
                 'O custo e a margem são calculados na hora. Esses materiais são debitados do estoque automaticamente ao concluir qualquer ordem com esse serviço — não é preciso escolher materiais na ordem.',
               ]} />
+            </section>
+
+            {/* 4.1 Precificação */}
+            <section className="page-break">
+              <SectionHeader icon={Calculator} n="4.1" title="Precificação" />
+              <P>Disponível no plano Pro. Ajuda a decidir quanto cobrar por um serviço, a partir do custo dos materiais, do tempo de trabalho e da margem de lucro que você quiser. Existem dois jeitos de usar: dentro da ficha de um serviço (editando ou criando um) e num simulador avulso, em <strong>Precificação</strong> no menu lateral, pra testar um valor sem precisar cadastrar nada — nele dá pra escolher um serviço já cadastrado só para puxar o custo de material dele, e simular livremente a partir daí.</P>
+              <H3>Os três jeitos de calcular</H3>
+              <List items={[
+                <><strong>Margem sobre o preço de venda</strong>: você diz quanto por cento do preço final deve ser lucro (ex.: 50%) e o sistema calcula o preço que garante essa margem.</>,
+                <><strong>Multiplicador</strong>: você escolhe um número (ex.: 2x) e o sistema multiplica o custo total por ele.</>,
+                <><strong>Manual</strong>: sem sugestão automática — o sistema só mostra o custo total dos materiais e da mão de obra, e você decide o preço sozinha.</>,
+              ]} />
+              <Steps items={[
+                'Informe o custo do material (puxado automaticamente dos materiais vinculados ao serviço, se o controle de estoque estiver ligado) e quantas horas de trabalho o serviço leva.',
+                'Informe o valor da sua hora — você pode deixar um valor padrão salvo em Configurações → Financeiro, pra não digitar toda vez.',
+                'Escolha um dos três jeitos de calcular e veja o preço sugerido. Na ficha do serviço, clique em “Usar” para preencher o campo Preço com esse valor.',
+              ]} />
+              <Note>O valor-hora e o último jeito de calcular usado ficam salvos como padrão — da próxima vez, já vêm preenchidos.</Note>
+              <H3>Rateio de custo fixo</H3>
+              <P>Um erro comum ao precificar é cobrar só o material e a mão de obra, esquecendo que o aluguel, a luz e a internet do ateliê também precisam estar embutidos no preço. Em Configurações → Financeiro, informe quanto o ateliê gasta de despesas fixas por mês e quantos serviços espera fazer nesse período — o sistema divide um pelo outro e soma esse valor ao custo de cada serviço automaticamente, tanto na ficha do serviço quanto no simulador avulso.</P>
             </section>
 
             {/* 5. Ordens de serviço */}

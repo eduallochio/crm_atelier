@@ -8,8 +8,10 @@ import { serviceSchema, type ServiceInput, type Service, type ServiceMaterial } 
 import { useCreateService, useUpdateService } from '@/hooks/use-services'
 import { usePlanLimit } from '@/hooks/use-plan-usage'
 import { PlanLimitBanner } from '@/components/ui/plan-limit-banner'
-import { useSystemPreferences } from '@/hooks/use-settings'
+import { useSystemPreferences, useFinancialSettings, useUpdateFinancialSettings } from '@/hooks/use-settings'
 import { type Product } from '@/hooks/use-inventory'
+import { calcularPrecoSugerido, calcularRateioCustoFixo, type PricingMode } from '@/lib/pricing'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
   Dialog,
   DialogContent,
@@ -52,6 +54,16 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
 
   const { data: systemPrefs } = useSystemPreferences()
   const controlaEstoque = !!systemPrefs?.controla_estoque
+  const { data: financialSettings } = useFinancialSettings()
+  const updateFinancialSettings = useUpdateFinancialSettings()
+  const isFreePlan = planLimit.isFree
+
+  // Calculadora de preço sugerido (Pro) — estado próprio, fora do RHF, igual a `materiais`
+  const [calcHoras, setCalcHoras] = useState('')
+  const [calcValorHora, setCalcValorHora] = useState('')
+  const [calcModo, setCalcModo] = useState<PricingMode>('markup_sobre_venda')
+  const [calcMargem, setCalcMargem] = useState('50')
+  const [calcMultiplicador, setCalcMultiplicador] = useState('2')
 
   // Produtos do catálogo (apenas quando controle de estoque ativo)
   const { data: products = [] } = useQuery<Product[]>({
@@ -113,6 +125,11 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
       setSelectedProductId('')
       setMaterialQtd(1)
       setProductSearch('')
+      setCalcHoras('')
+      setCalcValorHora(financialSettings?.valor_hora_padrao != null ? String(financialSettings.valor_hora_padrao) : '')
+      setCalcModo((financialSettings?.pricing_modo_padrao as PricingMode) || 'markup_sobre_venda')
+      setCalcMargem(financialSettings?.pricing_margem_padrao != null ? String(financialSettings.pricing_margem_padrao) : '50')
+      setCalcMultiplicador(financialSettings?.pricing_multiplicador_padrao != null ? String(financialSettings.pricing_multiplicador_padrao) : '2')
 
       if (service) {
         reset({
@@ -144,12 +161,63 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
         })
       }
     }
-  }, [open, service, reset])
+  }, [open, service, reset, financialSettings])
 
   // Custo total calculado dos materiais
   const custoTotal = materiais.reduce((acc, m) => acc + (m.preco_custo ?? 0) * m.quantidade, 0)
   const precoNum = parseFloat((preco || '0').replace(',', '.')) || 0
   const margem = precoNum - custoTotal
+
+  const temConfigCustoFixo = !!(financialSettings?.custo_fixo_mensal && financialSettings?.servicos_esperados_mes)
+  const custoFixoRateado = temConfigCustoFixo
+    ? calcularRateioCustoFixo(financialSettings!.custo_fixo_mensal!, financialSettings!.servicos_esperados_mes!)
+    : 0
+
+  const calcResultado = calcularPrecoSugerido({
+    custoMaterial: custoTotal,
+    horas: parseFloat(calcHoras.replace(',', '.')) || 0,
+    valorHora: parseFloat(calcValorHora.replace(',', '.')) || 0,
+    modo: calcModo,
+    margemPercentual: parseFloat(calcMargem.replace(',', '.')) || 0,
+    multiplicador: parseFloat(calcMultiplicador.replace(',', '.')) || 0,
+    custoFixoRateado,
+  })
+
+  const usarPrecoSugerido = () => {
+    const valor = calcResultado.precoSugerido.toFixed(2).replace('.', ',')
+    setValue('preco', valor, { shouldValidate: true })
+
+    // Lembra o modo/parâmetro escolhido pra próxima vez — só ao aceitar a
+    // sugestão (ação explícita), não a cada abertura da calculadora
+    if (financialSettings) {
+      updateFinancialSettings.mutate({
+        organization_id: financialSettings.organization_id,
+        payment_methods: financialSettings.payment_methods,
+        cashier_requires_opening: financialSettings.cashier_requires_opening,
+        cashier_opening_balance_required: financialSettings.cashier_opening_balance_required,
+        late_fee_percentage: financialSettings.late_fee_percentage,
+        interest_rate_per_month: financialSettings.interest_rate_per_month,
+        expense_categories: financialSettings.expense_categories,
+        income_categories: financialSettings.income_categories,
+        pix_key: financialSettings.pix_key,
+        show_pix_key_on_order: financialSettings.show_pix_key_on_order,
+        billing_cycle_start_day: financialSettings.billing_cycle_start_day,
+        valor_hora_padrao: (() => {
+          const v = parseFloat(calcValorHora.replace(',', '.'))
+          return isNaN(v) ? financialSettings.valor_hora_padrao : v
+        })(),
+        pricing_modo_padrao: calcModo,
+        pricing_margem_padrao: (() => {
+          const v = parseFloat(calcMargem.replace(',', '.'))
+          return isNaN(v) ? financialSettings.pricing_margem_padrao : v
+        })(),
+        pricing_multiplicador_padrao: (() => {
+          const v = parseFloat(calcMultiplicador.replace(',', '.'))
+          return isNaN(v) ? financialSettings.pricing_multiplicador_padrao : v
+        })(),
+      })
+    }
+  }
 
   const addMaterial = () => {
     if (!selectedProductId) return
@@ -450,6 +518,68 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
               </p>
             )}
           </div>
+
+          {/* Calculadora de preço sugerido (Pro) */}
+          {!isFreePlan && (
+            <div className="space-y-3 pt-4 border-t">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Calculadora de preço</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="calc-horas">Horas de trabalho</Label>
+                  <Input id="calc-horas" inputMode="decimal" placeholder="0" value={calcHoras}
+                    onChange={(e) => setCalcHoras(e.target.value)} disabled={isLoading} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="calc-valor-hora">Valor da hora (R$)</Label>
+                  <Input id="calc-valor-hora" inputMode="decimal" placeholder="0,00" value={calcValorHora}
+                    onChange={(e) => setCalcValorHora(e.target.value)} disabled={isLoading} />
+                </div>
+              </div>
+
+              <Tabs value={calcModo} onValueChange={(v) => setCalcModo(v as PricingMode)}>
+                <TabsList>
+                  <TabsTrigger value="markup_sobre_venda">Margem</TabsTrigger>
+                  <TabsTrigger value="multiplicador">Multiplicador</TabsTrigger>
+                  <TabsTrigger value="manual">Manual</TabsTrigger>
+                </TabsList>
+                <TabsContent value="markup_sobre_venda">
+                  <div className="space-y-2 pt-2">
+                    <Label htmlFor="calc-margem">Margem de lucro desejada (%)</Label>
+                    <Input id="calc-margem" inputMode="decimal" placeholder="50" value={calcMargem}
+                      onChange={(e) => setCalcMargem(e.target.value)} disabled={isLoading} />
+                  </div>
+                </TabsContent>
+                <TabsContent value="multiplicador">
+                  <div className="space-y-2 pt-2">
+                    <Label htmlFor="calc-multiplicador">Multiplicador sobre o custo</Label>
+                    <Input id="calc-multiplicador" inputMode="decimal" placeholder="2" value={calcMultiplicador}
+                      onChange={(e) => setCalcMultiplicador(e.target.value)} disabled={isLoading} />
+                  </div>
+                </TabsContent>
+                <TabsContent value="manual">
+                  <p className="text-xs text-muted-foreground pt-2">Sem sugestão automática neste modo.</p>
+                </TabsContent>
+              </Tabs>
+
+              {temConfigCustoFixo && (
+                <p className="text-xs text-muted-foreground">
+                  Inclui rateio de custo fixo: R$ {custoFixoRateado.toFixed(2).replace('.', ',')} por serviço (configurável em Configurações → Financeiro).
+                </p>
+              )}
+
+              {calcModo !== 'manual' && (
+                <div className="flex items-center justify-between text-sm bg-muted/40 rounded-md px-3 py-2">
+                  <span className="text-muted-foreground">Preço sugerido:</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold">R$ {calcResultado.precoSugerido.toFixed(2).replace('.', ',')}</span>
+                    <Button type="button" variant="outline" size="sm" onClick={usarPrecoSugerido} disabled={isLoading}>
+                      Usar
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Observações Técnicas */}
           <div className="space-y-4 pt-4 border-t">

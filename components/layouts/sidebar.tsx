@@ -42,6 +42,7 @@ import {
   Bell,
   ArrowLeftRight,
   LucideIcon,
+  Calculator,
 } from 'lucide-react'
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -110,6 +111,7 @@ const navigation: NavigationSection[] = [
           { name: 'Fornecedores', href: '/fornecedores', icon: Truck, permission: 'fornecedores' },
         ],
       },
+      { name: 'Precificação', href: '/precificacao', icon: Calculator, tourId: 'nav-precificacao', permission: 'servicos' },
     ],
   },
   {
