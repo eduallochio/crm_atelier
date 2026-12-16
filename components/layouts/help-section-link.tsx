@@ -21,7 +21,8 @@ export const HELP_SECTIONS = {
   'fluxo-caixa': '6.3',
   estoque:      '7',
   fornecedores: '7.1',
-  configuracoes: '9',
+  relatorios:   '8',
+  configuracoes: '10',
 } as const
 
 export type HelpSection = keyof typeof HELP_SECTIONS

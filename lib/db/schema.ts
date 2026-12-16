@@ -78,6 +78,7 @@ export type UserPermissions = {
   estoque?: boolean
   fornecedores?: boolean
   configuracoes?: boolean
+  relatorios?: boolean
 }
 
 export const profiles = pgTable('profiles', {
