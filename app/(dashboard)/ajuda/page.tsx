@@ -546,6 +546,7 @@ export default function AjudaPage() {
                   ['Notificações', 'Lembretes para você, a mensagem padrão das ordens e a mensagem de WhatsApp enviada quando avisa que a OS está pronta.'],
                   ['Sistema', 'Formato de data e moeda, caixa e os módulos ligados, como o controle de estoque.'],
                   ['Assinatura', 'O seu plano, o uso dos recursos, o upgrade e a data da próxima renovação.'],
+                  ['Exportar Dados', 'Baixe num único Excel todos os dados do ateliê — clientes, serviços, ordens, financeiro, fornecedores, estoque e caixa. Disponível só para o proprietário da conta.'],
                 ].map(([t, d]) => (
                   <div key={t} className="aj-card p-3.5">
                     <p className="text-[14.5px] font-semibold text-foreground">{t}</p>
