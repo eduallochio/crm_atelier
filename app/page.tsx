@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   Check, X, FileText, Wallet, Users, Scissors,
   BarChart3, ArrowRight,
-  Bell, Shield, MessageCircle, Printer, Package,
+  Bell, Shield, MessageCircle, Printer, Package, Download,
 } from 'lucide-react'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -118,6 +118,7 @@ const FEATURES = [
   { Icon: MessageCircle, title: 'Envio por WhatsApp', desc: 'Envie o resumo da OS direto para o cliente via WhatsApp com um clique. Comunicação rápida e profissional.' },
   { Icon: Printer, title: 'Impressão térmica', desc: 'Imprima comprovantes em impressoras térmicas de 58mm ou 80mm. Configurável por ateliê.' },
   { Icon: Package, title: 'Controle de estoque', desc: 'Gerencie materiais e insumos. Baixa automática ao concluir uma OS. Alertas de estoque mínimo.' },
+  { Icon: Download, title: 'Exportação completa dos dados', desc: 'Baixe num clique um Excel com todos os dados do seu ateliê: clientes, serviços, ordens, financeiro, estoque e caixa.' },
   { Icon: Bell, title: 'Alertas inteligentes', desc: 'Ordens atrasadas, contas vencidas e aniversários de clientes — tudo sinalizado no menu lateral em tempo real.' },
   { Icon: Shield, title: 'Dados seguros e isolados', desc: 'Arquitetura multi-tenant: cada ateliê tem seus dados completamente separados. Conformidade total com a LGPD.' },
 ]
@@ -171,6 +172,7 @@ function defaultFaq(plans: PublicPlan[]): Faq[] {
     { question: 'Meus dados e os das minhas clientes ficam seguros?', answer: 'Sim. Cada ateliê tem seus dados completamente separados dos demais, e o sistema segue a LGPD.' },
     { question: 'Consigo enviar a ordem de serviço para a cliente?', answer: 'Sim. Com um clique você envia o resumo da OS pelo WhatsApp, e também pode imprimir o comprovante em impressoras térmicas de 58mm ou 80mm.' },
     { question: 'O sistema emite nota fiscal?', answer: 'Ainda não. O sistema gera o recibo/comprovante da ordem de serviço em PDF e por WhatsApp, mas não emite nota fiscal eletrônica (NF-e/NFS-e).' },
+    { question: 'Consigo exportar meus dados se quiser sair do sistema?', answer: 'Sim. Em Configurações você baixa um único Excel com todos os dados do seu ateliê — clientes, serviços, ordens, financeiro, estoque e caixa — quando quiser, sem precisar pedir para ninguém.' },
   )
   const fu = users(free), pu = users(pro)
   if (free && pro && fu && pu) {

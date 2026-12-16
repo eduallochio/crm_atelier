@@ -34,7 +34,9 @@ export const metadata: Metadata = {
     "gestão de clientes",
     "software para costureira",
     "gestão financeira ateliê",
-    "sistema para artesanato"
+    "sistema para artesanato",
+    "exportar dados do ateliê",
+    "backup de dados para ateliê"
   ],
   authors: [{ name: "Meu Atelier" }],
   creator: "Meu Atelier",
