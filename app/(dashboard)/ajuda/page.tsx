@@ -386,6 +386,14 @@ export default function AjudaPage() {
                 <>Só é possível ligar ou ajustar a taxa enquanto a ordem está <strong>pendente</strong> ou <strong>em andamento</strong>, com a mesma regra de não deixar o total ficar menor que o valor já pago.</>,
               ]} />
 
+              <H3>Contrato formal em PDF</H3>
+              <P>Para formalizar a encomenda com a cliente antes do trabalho, ative “Gerar contrato formal em PDF” em <strong>Configurações → Ordens de Serviço</strong> — disponível em todos os planos.</P>
+              <List items={[
+                <>Com o toggle ligado, a opção <strong>“Gerar contrato”</strong> aparece no menu “⋯” da ficha da ordem e abre uma prévia do PDF antes de baixar.</>,
+                <>O PDF (em A4) traz os dados da cliente, os itens da ordem, o <strong>sinal pago</strong> e o <strong>saldo a pagar na entrega</strong> em destaque, a cláusula de responsabilidade e, no rodapé, as linhas de assinatura do ateliê e da cliente.</>,
+                <>O campo da cláusula já vem preenchido com um texto padrão sobre prazo e retirada da peça, que pode ser editado livremente nas configurações.</>,
+              ]} />
+
               <H3>Editando os serviços de uma ordem já criada</H3>
               <P>Na ficha da ordem, clique em <strong>Editar</strong> ao lado de “Serviços” para adicionar, remover ou ajustar quantidade, valor e desconto. O total é recalculado na hora.</P>
               <Note warn title="Atenção">Só é possível editar os serviços enquanto a ordem está <strong>pendente</strong> ou <strong>em andamento</strong>. Depois de concluída (já com pagamento ou estoque lançado) ou cancelada, os itens ficam travados. O novo total também não pode ficar menor que o valor já pago.</Note>
@@ -542,7 +550,7 @@ export default function AjudaPage() {
                   ['Empresa', 'Nome, CNPJ (com busca automática), logo, endereço e contatos que saem nas ordens e comprovantes. Também mostra sua avaliação do sistema e permite enviar um depoimento para o site.'],
                   ['Usuários', 'Quem acessa o sistema e o cargo de cada pessoa: Administrador ou Membro.'],
                   ['Financeiro', 'Formas de pagamento aceitas, chave PIX, taxas e o dia em que o ciclo financeiro começa.'],
-                  ['Ordens de serviço', 'Prefixo e número inicial, status inicial, campos obrigatórios, prazo padrão, o campo de horário de retirada e a taxa de urgência de entrega (ambos plano Pro), impressora e se a logo da empresa aparece na impressão.'],
+                  ['Ordens de serviço', 'Prefixo e número inicial, status inicial, campos obrigatórios, prazo padrão, o campo de horário de retirada e a taxa de urgência de entrega (ambos plano Pro), o contrato formal em PDF, impressora e se a logo da empresa aparece na impressão.'],
                   ['Notificações', 'Lembretes para você, a mensagem padrão das ordens e a mensagem de WhatsApp enviada quando avisa que a OS está pronta.'],
                   ['Sistema', 'Formato de data e moeda, caixa e os módulos ligados, como o controle de estoque.'],
                   ['Assinatura', 'O seu plano, o uso dos recursos, o upgrade e a data da próxima renovação.'],

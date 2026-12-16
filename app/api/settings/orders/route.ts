@@ -21,6 +21,8 @@ const DEFAULTS = {
   show_logo_on_print:    false,
   usa_horario_retirada:  false,
   usa_taxa_urgencia:     false,
+  usa_contrato_formal:   false,
+  clausula_contrato_texto: null as string | null,
 }
 
 function mapRow(row: {
@@ -40,6 +42,8 @@ function mapRow(row: {
   showLogoOnPrint: boolean
   usaHorarioRetirada: boolean
   usaTaxaUrgencia: boolean
+  usaContratoFormal: boolean
+  clausulaContratoTexto: string | null
   updatedAt: Date | null
 }) {
   return {
@@ -59,6 +63,8 @@ function mapRow(row: {
     show_logo_on_print:     row.showLogoOnPrint ?? false,
     usa_horario_retirada:   row.usaHorarioRetirada ?? false,
     usa_taxa_urgencia:      row.usaTaxaUrgencia ?? false,
+    usa_contrato_formal:    row.usaContratoFormal ?? false,
+    clausula_contrato_texto: row.clausulaContratoTexto ?? null,
     updated_at:             row.updatedAt,
   }
 }
@@ -133,6 +139,11 @@ export async function PUT(request: Request) {
       showLogoOnPrint:      !!body.show_logo_on_print,
       usaHorarioRetirada:   freePlan ? false : !!body.usa_horario_retirada,
       usaTaxaUrgencia:      freePlan ? false : !!body.usa_taxa_urgencia,
+      // Sem gate de plano — contrato formal é liberado em todos os planos
+      usaContratoFormal:      !!body.usa_contrato_formal,
+      clausulaContratoTexto: typeof body.clausula_contrato_texto === 'string' && body.clausula_contrato_texto.trim() !== ''
+        ? body.clausula_contrato_texto
+        : null,
     }
 
     await db
@@ -155,6 +166,8 @@ export async function PUT(request: Request) {
           showLogoOnPrint:      values.showLogoOnPrint,
           usaHorarioRetirada:   values.usaHorarioRetirada,
           usaTaxaUrgencia:      values.usaTaxaUrgencia,
+          usaContratoFormal:      values.usaContratoFormal,
+          clausulaContratoTexto: values.clausulaContratoTexto,
           updatedAt:            new Date(),
         },
       })

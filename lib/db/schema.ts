@@ -501,6 +501,8 @@ export const orgOrderSettings = pgTable('org_order_settings', {
   showLogoOnPrint:      boolean('show_logo_on_print').notNull().default(false),
   usaHorarioRetirada:   boolean('usa_horario_retirada').notNull().default(false),
   usaTaxaUrgencia:      boolean('usa_taxa_urgencia').notNull().default(false),
+  usaContratoFormal:      boolean('usa_contrato_formal').notNull().default(false),
+  clausulaContratoTexto: text('clausula_contrato_texto'),
   updatedAt:            timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })
 
