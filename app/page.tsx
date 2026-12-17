@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   Check, X, FileText, Wallet, Users, Scissors,
   BarChart3, ArrowRight,
-  Bell, Shield, MessageCircle, Printer, Package, TrendingUp,
+  Bell, Shield, MessageCircle, Printer, Package, TrendingUp, Download,
 } from 'lucide-react'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -119,6 +119,7 @@ const FEATURES = [
   { Icon: Printer, title: 'Impressão térmica', desc: 'Imprima comprovantes em impressoras térmicas de 58mm ou 80mm. Configurável por ateliê.' },
   { Icon: Package, title: 'Controle de estoque', desc: 'Gerencie materiais e insumos. Baixa automática ao concluir uma OS. Alertas de estoque mínimo.' },
   { Icon: TrendingUp, title: 'Relatórios de desempenho', desc: 'Lucro por serviço, ranking de clientes, faturamento por período e receita por categoria. Exportação em PDF e Excel.' },
+  { Icon: Download, title: 'Exportação completa dos dados', desc: 'Baixe num clique um Excel com todos os dados do seu ateliê: clientes, serviços, ordens, financeiro, estoque e caixa.' },
   { Icon: Bell, title: 'Alertas inteligentes', desc: 'Ordens atrasadas, contas vencidas e aniversários de clientes — tudo sinalizado no menu lateral em tempo real.' },
   { Icon: Shield, title: 'Dados seguros e isolados', desc: 'Arquitetura multi-tenant: cada ateliê tem seus dados completamente separados. Conformidade total com a LGPD.' },
 ]
@@ -173,6 +174,7 @@ function defaultFaq(plans: PublicPlan[]): Faq[] {
     { question: 'Consigo enviar a ordem de serviço para a cliente?', answer: 'Sim. Com um clique você envia o resumo da OS pelo WhatsApp, e também pode imprimir o comprovante em impressoras térmicas de 58mm ou 80mm.' },
     { question: 'O sistema emite nota fiscal?', answer: 'Ainda não. O sistema gera o recibo/comprovante da ordem de serviço em PDF e por WhatsApp, mas não emite nota fiscal eletrônica (NF-e/NFS-e).' },
     { question: 'O sistema me ajuda a entender se estou lucrando?', answer: 'Sim. Os Relatórios de Desempenho (plano Pro) mostram o lucro de cada serviço, o ranking dos seus melhores clientes e o faturamento mês a mês, com exportação em PDF e Excel.' },
+    { question: 'Consigo exportar meus dados se quiser sair do sistema?', answer: 'Sim. Em Configurações você baixa um único Excel com todos os dados do seu ateliê — clientes, serviços, ordens, financeiro, estoque e caixa — quando quiser, sem precisar pedir para ninguém.' },
   )
   const fu = users(free), pu = users(pro)
   if (free && pro && fu && pu) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Bell, Building2, CreditCard, DollarSign, FileText, Settings, Users } from 'lucide-react'
+import { Bell, Building2, CreditCard, DollarSign, Download, FileText, Settings, Users } from 'lucide-react'
 import { Header } from '@/components/layouts/header'
 import { HelpSectionLink } from '@/components/layouts/help-section-link'
 import { OrganizationSettingsForm } from '@/components/settings/organization-settings-form'
@@ -13,6 +13,7 @@ import { OrderSettingsForm } from '@/components/settings/order-settings-form'
 import { SystemSettingsForm } from '@/components/settings/system-settings-form'
 import { UsersManagementForm } from '@/components/settings/users-management-form'
 import { SubscriptionSettingsForm } from '@/components/settings/subscription-settings-form'
+import { ExportDataForm } from '@/components/settings/export-data-form'
 import { MASTER_DETAIL_CSS } from '@/components/dashboard/master-detail-css'
 
 const SECTIONS = [
@@ -23,6 +24,7 @@ const SECTIONS = [
   { key: 'notificacoes', label: 'Notificações', icon: Bell, title: 'Notificações', desc: 'Lembretes e avisos para você e para as clientes.', Form: NotificationSettingsForm },
   { key: 'sistema', label: 'Sistema', icon: Settings, title: 'Preferências do sistema', desc: 'Formatos de data e moeda, caixa e módulos ligados.', Form: SystemSettingsForm },
   { key: 'assinatura', label: 'Assinatura', icon: CreditCard, title: 'Assinatura e pagamento', desc: 'Seu plano, o uso dos recursos e o upgrade quando precisar.', Form: SubscriptionSettingsForm },
+  { key: 'exportar', label: 'Exportar Dados', icon: Download, title: 'Exportar Dados', desc: 'Baixe uma cópia completa de todos os dados do seu ateliê.', Form: ExportDataForm },
 ] as const
 
 /** Seções à esquerda (no celular, em abas roláveis), o formulário da seção à direita; a seção fica na URL (?tab=) */
