@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { GrowthChart } from '@/components/admin/growth-chart'
+import { BrazilMap } from '@/components/admin/brazil-map'
 import { ChurnAnalysis } from '@/components/admin/churn-analysis'
 import { TopClients } from '@/components/admin/top-clients'
 import { MousePointerClick, Users, UserCheck, TrendingDown, ArrowRight, Sparkles } from 'lucide-react'
@@ -44,6 +45,8 @@ interface AnalyticsData {
     orders_count: number
     growth: number
   }[]
+  byState: Record<string, number>
+  noStateCount: number
 }
 
 const PLAN_COLORS: Record<string, string> = {
@@ -250,6 +253,9 @@ export default function AdminAnalyticsPage() {
 
       {/* Crescimento Mensal */}
       <GrowthChart data={data.monthly} />
+
+      {/* Distribuição Geográfica */}
+      <BrazilMap data={data.byState} noStateCount={data.noStateCount} />
 
       {/* Churn + Top Orgs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

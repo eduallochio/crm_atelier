@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireMasterFast } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { organizations, orgClients, orgServiceOrders, plans } from '@/lib/db/schema'
-import { eq, gte, sql as drizzleSql, count } from 'drizzle-orm'
+import { eq, gte, isNotNull, sql as drizzleSql, count } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
@@ -13,7 +13,7 @@ export async function GET() {
     twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 12)
 
     // Todas as queries em paralelo
-    const [planRows, growthResult, distResult, topResultRaw, churnResult] = await Promise.all([
+    const [planRows, growthResult, distResult, topResultRaw, churnResult, stateResult, noStateResult] = await Promise.all([
       db.select({ slug: plans.slug, price: plans.price })
         .from(plans)
         .where(eq(plans.isActive, true)),
@@ -58,6 +58,18 @@ export async function GET() {
           cancelled: drizzleSql<number>`COUNT(*) FILTER (WHERE subscription_status = 'cancelled')::int`,
         })
         .from(organizations),
+
+      // Distribuição geográfica das organizações por UF — alimenta o mapa
+      // do Brasil em BrazilMap. state vem como sigla (SP, RJ...), já no
+      // formato esperado pelo componente.
+      db.select({ state: organizations.state, cnt: count() })
+        .from(organizations)
+        .where(isNotNull(organizations.state))
+        .groupBy(organizations.state),
+
+      db.select({ cnt: count() })
+        .from(organizations)
+        .where(drizzleSql`${organizations.state} IS NULL OR ${organizations.state} = ''`),
     ])
 
     const planPrices: Record<string, number> = {}
@@ -97,6 +109,12 @@ export async function GET() {
     const churnCancelled = Number(cr.cancelled)
     const churnRate      = churnTotal > 0 ? Math.round((churnCancelled / churnTotal) * 1000) / 10 : 0
 
+    const byState: Record<string, number> = {}
+    for (const r of stateResult) {
+      if (r.state) byState[r.state] = Number(r.cnt)
+    }
+    const noStateCount = Number(noStateResult[0]?.cnt ?? 0)
+
     return NextResponse.json({
       monthly,
       planDistribution: planDist,
@@ -110,6 +128,8 @@ export async function GET() {
         ],
       },
       topOrgs,
+      byState,
+      noStateCount,
     })
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {
