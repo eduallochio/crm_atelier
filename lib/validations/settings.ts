@@ -77,6 +77,8 @@ export const orderSettingsSchema = z.object({
   show_logo_on_print: z.boolean().default(false),
   usa_horario_retirada: z.boolean().default(false),
   usa_taxa_urgencia: z.boolean().default(false),
+  usa_contrato_formal: z.boolean().default(false),
+  clausula_contrato_texto: z.string().max(2000, 'Máximo de 2000 caracteres').optional().or(z.literal('')).nullable(),
 })
 
 export const systemPreferencesSchema = z.object({

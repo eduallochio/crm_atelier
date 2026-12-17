@@ -11,8 +11,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
+import { CLAUSULA_CONTRATO_PADRAO } from '@/lib/utils/contract-pdf'
 
 export function OrderSettingsForm() {
   const { data: settings, isLoading, error } = useOrderSettings()
@@ -39,6 +41,8 @@ export function OrderSettingsForm() {
       show_logo_on_print: false,
       usa_horario_retirada: false,
       usa_taxa_urgencia: false,
+      usa_contrato_formal: false,
+      clausula_contrato_texto: CLAUSULA_CONTRATO_PADRAO,
     },
   })
 
@@ -65,6 +69,8 @@ export function OrderSettingsForm() {
         show_logo_on_print: !!settings.show_logo_on_print,
         usa_horario_retirada: !!settings.usa_horario_retirada,
         usa_taxa_urgencia: !!settings.usa_taxa_urgencia,
+        usa_contrato_formal: !!settings.usa_contrato_formal,
+        clausula_contrato_texto: settings.clausula_contrato_texto || CLAUSULA_CONTRATO_PADRAO,
       })
     }
   }, [settings, form])
@@ -279,6 +285,38 @@ export function OrderSettingsForm() {
                 checked={form.watch('usa_taxa_urgencia') ?? false}
                 onCheckedChange={(checked) => form.setValue('usa_taxa_urgencia', checked)}
               />
+            </div>
+          )}
+
+          <div className="flex items-center justify-between mt-4 pt-4 border-t">
+            <div>
+              <Label htmlFor="usa_contrato_formal" className="cursor-pointer">
+                Gerar contrato formal em PDF
+              </Label>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Adiciona a opção &quot;Gerar contrato&quot; na ordem de serviço: um PDF em A4 com os itens,
+                o sinal pago e o saldo a pagar em destaque, a cláusula de responsabilidade abaixo e campos
+                de assinatura do ateliê e da cliente.
+              </p>
+            </div>
+            <Switch
+              id="usa_contrato_formal"
+              checked={form.watch('usa_contrato_formal') ?? false}
+              onCheckedChange={(checked) => form.setValue('usa_contrato_formal', checked)}
+            />
+          </div>
+          {form.watch('usa_contrato_formal') && (
+            <div className="mt-3">
+              <Label htmlFor="clausula_contrato_texto">Cláusula de responsabilidade</Label>
+              <Textarea
+                id="clausula_contrato_texto"
+                className="mt-1.5"
+                rows={3}
+                {...form.register('clausula_contrato_texto')}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Já vem preenchida com um texto padrão — altere como quiser.
+              </p>
             </div>
           )}
         </div>

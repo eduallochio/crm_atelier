@@ -109,6 +109,8 @@ export interface OrderSettings {
   show_logo_on_print: boolean
   usa_horario_retirada: boolean
   usa_taxa_urgencia: boolean
+  usa_contrato_formal: boolean
+  clausula_contrato_texto?: string | null
   updated_at: string
 }
 

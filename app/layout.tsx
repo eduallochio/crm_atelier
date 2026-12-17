@@ -38,7 +38,9 @@ export const metadata: Metadata = {
     "relatório de lucro por serviço",
     "relatório de desempenho para ateliê",
     "exportar dados do ateliê",
-    "backup de dados para ateliê"
+    "backup de dados para ateliê",
+    "contrato de prestação de serviço para ateliê",
+    "contrato de costura em PDF"
   ],
   authors: [{ name: "Meu Atelier" }],
   creator: "Meu Atelier",

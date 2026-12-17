@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
-  ArrowLeft, Ban, Banknote, Check, Ellipsis, Eye, Landmark, Mail, MessageCircle, Pencil, Phone, Play, Printer,
+  ArrowLeft, Ban, Banknote, Check, Ellipsis, Eye, FileSignature, Landmark, Mail, MessageCircle, Pencil, Phone, Play, Printer,
   RotateCcw, Send, Trash2,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -23,6 +23,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { OrderPreviewDialog } from './order-preview-dialog'
+import { ContractPreviewDialog } from './contract-preview-dialog'
 import { OrderItemsDialog } from './order-items-dialog'
 import { OrderEmbalagensDialog } from './order-embalagens-dialog'
 import { formatBRL, formatDayMonthYear, initialsOf } from './client-utils'
@@ -64,6 +65,7 @@ export function OrderDetail({ order, onConclude, onDeleted, onBack }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [preview, setPreview] = useState(false)
+  const [contractPreview, setContractPreview] = useState(false)
   const [registering, setRegistering] = useState(false)
   const [editingItems, setEditingItems] = useState(false)
   const [editingEmbalagens, setEditingEmbalagens] = useState(false)
@@ -213,6 +215,11 @@ export function OrderDetail({ order, onConclude, onDeleted, onBack }: Props) {
             <DropdownMenuItem onSelect={() => setPreview(true)} className="cursor-pointer">
               <Eye className="mr-2 h-4 w-4" aria-hidden="true" /> Visualizar comprovante
             </DropdownMenuItem>
+            {orderSettings?.usa_contrato_formal && (
+              <DropdownMenuItem onSelect={() => setContractPreview(true)} className="cursor-pointer">
+                <FileSignature className="mr-2 h-4 w-4" aria-hidden="true" /> Gerar contrato
+              </DropdownMenuItem>
+            )}
             {order.status === 'concluido' && tel && primary?.label !== 'Avisar que está pronta' && (
               <DropdownMenuItem onSelect={() => notifyOrderReady(order, notifSettings?.ordem_pronta_texto)} className="cursor-pointer">
                 <Send className="mr-2 h-4 w-4" aria-hidden="true" /> Avisar que está pronta
@@ -437,6 +444,14 @@ export function OrderDetail({ order, onConclude, onDeleted, onBack }: Props) {
       </AlertDialog>
 
       <OrderPreviewDialog open={preview} onOpenChange={setPreview} order={order} organizationName={orgName} showConfirmButton={false} />
+      <ContractPreviewDialog
+        open={contractPreview}
+        onOpenChange={setContractPreview}
+        order={order}
+        organizationName={orgName}
+        orgData={{ name: orgName, logo_data_url: showLogo ? logoDataUrl : null }}
+        clausulaTexto={orderSettings?.clausula_contrato_texto}
+      />
       <OrderItemsDialog order={editingItems ? order : null} onClose={() => setEditingItems(false)} />
       <OrderEmbalagensDialog order={editingEmbalagens ? order : null} onClose={() => setEditingEmbalagens(false)} />
     </div>
