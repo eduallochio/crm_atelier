@@ -118,6 +118,7 @@ const navigation: NavigationSection[] = [
           { name: 'Fornecedores', href: '/fornecedores', icon: Truck, permission: 'fornecedores' },
         ],
       },
+      { name: 'Relatórios', href: '/relatorios', icon: BarChart3, tourId: 'nav-relatorios', permission: 'relatorios' },
     ],
   },
   {

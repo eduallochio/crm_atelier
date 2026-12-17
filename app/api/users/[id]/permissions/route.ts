@@ -34,7 +34,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
     const body = await req.json()
     const allowedKeys: (keyof UserPermissions)[] = [
-      'clientes', 'ordens_servico', 'servicos', 'financeiro', 'estoque', 'fornecedores', 'configuracoes',
+      'clientes', 'ordens_servico', 'servicos', 'financeiro', 'estoque', 'fornecedores', 'configuracoes', 'relatorios',
     ]
 
     const permissions: UserPermissions = {}

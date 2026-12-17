@@ -34,6 +34,7 @@ const MODULES: { key: string; label: string }[] = [
   { key: 'estoque',        label: 'Estoque' },
   { key: 'fornecedores',   label: 'Fornecedores' },
   { key: 'configuracoes',  label: 'Configurações' },
+  { key: 'relatorios',     label: 'Relatórios' },
 ]
 
 const ROLE_LABELS: Record<string, string> = {

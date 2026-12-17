@@ -6,7 +6,7 @@ import { Header } from '@/components/layouts/header'
 import { MASTER_DETAIL_CSS } from '@/components/dashboard/master-detail-css'
 import {
   Printer, LayoutDashboard, Users, Scissors, FileText, DollarSign, Package, Settings,
-  Wallet, ReceiptText, ArrowLeftRight, Truck, Bell, BookOpen, HelpCircle, Smartphone, X, ZoomIn,
+  Wallet, ReceiptText, ArrowLeftRight, Truck, Bell, BookOpen, HelpCircle, Smartphone, X, ZoomIn, BarChart3,
 } from 'lucide-react'
 
 const TOC: [string, string][] = [
@@ -21,9 +21,10 @@ const TOC: [string, string][] = [
   ['6.3', 'Fluxo de caixa'],
   ['7', 'Estoque'],
   ['7.1', 'Fornecedores'],
-  ['8', 'Alertas'],
-  ['9', 'Configurações'],
-  ['10', 'Dicas e perguntas'],
+  ['8', 'Relatórios'],
+  ['9', 'Alertas'],
+  ['10', 'Configurações'],
+  ['11', 'Dicas e perguntas'],
 ]
 const anchor = (n: string) => `s-${n.replace('.', '-')}`
 
@@ -524,9 +525,22 @@ export default function AjudaPage() {
               ]} />
             </section>
 
-            {/* 8. Alertas */}
+            {/* 8. Relatórios */}
             <section className="page-break">
-              <SectionHeader icon={Bell} n="8" title="Alertas" />
+              <SectionHeader icon={BarChart3} n="8" title="Relatórios" />
+              <P>Quatro relatórios cruzam os dados de Serviços, Ordens de Serviço, Clientes e Financeiro para mostrar como o ateliê está indo — disponível a partir do plano Pro.</P>
+              <List items={[
+                <><strong>Lucro por Serviço</strong>: receita, custo de materiais e margem de cada serviço vendido, ordenado pela pior margem primeiro.</>,
+                <><strong>Ranking de Clientes</strong>: quantas ordens, quanto gastou no total, ticket médio e data da última compra de cada cliente.</>,
+                <><strong>Faturamento por Período</strong>: receita, despesa e saldo mês a mês nos últimos 12 meses.</>,
+                <><strong>Receita por Categoria</strong>: quanto cada categoria de serviço representa do faturamento total.</>,
+              ]} />
+              <Note>Todos os relatórios podem ser exportados em PDF e Excel, mesmo padrão já usado em Estoque → Relatórios.</Note>
+            </section>
+
+            {/* 9. Alertas */}
+            <section className="page-break">
+              <SectionHeader icon={Bell} n="9" title="Alertas" />
               <P>O sistema avisa sozinho o que precisa de atenção, sem você entrar em cada tela.</P>
               <Shot src="/manual/alertas.webp" alt="Sino de alertas aberto e os números no menu lateral" pins={PINS.alertas} onZoom={onZoom} legend={[
                 <><strong>Sino</strong>: o número vermelho é o total de pendências.</>,
@@ -538,7 +552,7 @@ export default function AjudaPage() {
 
             {/* 9. Configurações */}
             <section className="page-break">
-              <SectionHeader icon={Settings} n="9" title="Configurações" />
+              <SectionHeader icon={Settings} n="10" title="Configurações" />
               <P>Os ajustes do sistema, separados em seções. A seção escolhida fica no endereço da página, então dá para salvar o link.</P>
               <Shot src="/manual/configuracoes.webp" alt="Configurações na seção Empresa" pins={PINS.configuracoes} onZoom={onZoom} legend={[
                 <><strong>Seções</strong> à esquerda (no celular, em abas).</>,
@@ -579,7 +593,7 @@ export default function AjudaPage() {
 
             {/* 10. Dicas */}
             <section className="page-break">
-              <SectionHeader icon={HelpCircle} n="10" title="Dicas e perguntas" />
+              <SectionHeader icon={HelpCircle} n="11" title="Dicas e perguntas" />
               <div className="space-y-2">
                 {FAQ.map(([q, a]) => (
                   <details key={q} className="aj-faq group" open>
