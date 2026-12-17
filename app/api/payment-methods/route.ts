@@ -15,9 +15,11 @@ const DEFAULTS = [
 async function seedDefaults(organizationId: string) {
   // ON CONFLICT DO NOTHING (não WHERE NOT EXISTS) — duas requisições concorrentes
   // (ex: StrictMode disparando o GET duas vezes) podem passar pela checagem de
-  // count === 0 antes de qualquer uma commitar; o ON CONFLICT usa a constraint
+  // count === 0 antes de qualquer uma commitar; o ON CONFLICT usa o índice
   // idx_payment_methods_org_tipo (organization_id, tipo) para tornar isso seguro
-  // independente de timing, em vez de confiar numa subquery não-atômica
+  // independente de timing, em vez de confiar numa subquery não-atômica.
+  // Esse índice é PARCIAL (WHERE tipo IS NOT NULL) — por isso a cláusula abaixo
+  // repete essa condição, senão o Postgres não reconhece a constraint (42P10)
   await db.execute(drizzleSql`
     INSERT INTO org_payment_methods (organization_id, nome, tipo, ativo, sort_order)
     VALUES
@@ -25,7 +27,7 @@ async function seedDefaults(organizationId: string) {
       (${organizationId}::uuid, 'Pix',               'pix',            true, 2),
       (${organizationId}::uuid, 'Cartão de Crédito', 'cartao_credito', true, 3),
       (${organizationId}::uuid, 'Cartão de Débito',  'cartao_debito',  true, 4)
-    ON CONFLICT (organization_id, tipo) DO NOTHING
+    ON CONFLICT (organization_id, tipo) WHERE tipo IS NOT NULL DO NOTHING
   `)
 }
 

@@ -4,6 +4,8 @@ import { db } from '@/lib/db'
 import { profiles, organizations, type UserPermissions } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { getImpersonationPayload } from '@/lib/auth/impersonation'
+import { sql } from 'drizzle-orm'
+import { logServerError } from '@/lib/log-error'
 
 export type SessionUser = {
   id: string
@@ -122,6 +124,15 @@ export async function requireAuth(): Promise<SessionUser> {
     if (org?.subscriptionStatus === 'suspended') {
       throw new Error('SUSPENDED')
     }
+    // Último acesso real (não durante impersonation, que é o admin master
+    // acessando, não a dona da organização). Condição no próprio UPDATE
+    // evita round-trip de leitura prévia e só grava 1x/dia (CURRENT_DATE),
+    // mantendo o custo de IO mínimo mesmo com múltiplas chamadas por página.
+    db.execute(sql`
+      UPDATE profiles SET last_seen_at = now()
+      WHERE id = ${user.id}::uuid
+        AND (last_seen_at IS NULL OR last_seen_at < CURRENT_DATE)
+    `).catch((error) => logServerError('[requireAuth last_seen_at]', error, undefined, user.organizationId))
   }
   return user
 }

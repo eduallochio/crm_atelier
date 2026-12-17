@@ -43,6 +43,9 @@ export async function GET() {
         COUNT(DISTINCT p.id)::int  AS "usersCount",
         COUNT(DISTINCT c.id)::int  AS "clientsCount",
         COUNT(DISTINCT so.id)::int AS "ordersCount",
+        -- Último acesso real à plataforma (requireAuth(), não atividade de
+        -- negócio) — o mais recente entre todos os usuários da organização.
+        MAX(p.last_seen_at) AS "lastSeenAt",
         (SELECT count(*) FROM org_transactions t      WHERE t.organization_id  = o.id)::int AS "transactionsCount",
         (SELECT count(*) FROM org_cashier_sessions cs WHERE cs.organization_id = o.id)::int AS "cashierSessionsCount",
         (SELECT count(*) FROM org_service_orders WHERE organization_id = o.id AND status = 'concluido')::int AS "ordersConcludedCount",
@@ -159,6 +162,7 @@ export async function GET() {
         clients_count:             clientsCount,
         orders_count:              ordersCount,
         usage_level:               usageLevel,
+        last_seen_at:              row.lastSeenAt,
         last_activity_at:          row.lastActivityAt,
         days_since_last_activity:  daysSinceLastActivity,
         completion_rate:           completionRate,

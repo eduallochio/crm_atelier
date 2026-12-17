@@ -90,6 +90,10 @@ export const profiles = pgTable('profiles', {
   isMaster:       boolean('is_master').notNull().default(false),
   permissions:    jsonb('permissions').notNull().default({}).$type<UserPermissions>(),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
+  // Último acesso real à plataforma (qualquer requireAuth() bem-sucedido),
+  // gravado no máximo 1x/dia — distinto de "última atividade de negócio"
+  // (OS/pagamento/caixa) usada em app/api/admin/organizations/route.ts
+  lastSeenAt:     timestamp('last_seen_at', { withTimezone: true }),
 }, (t) => [
   index('idx_profiles_org').on(t.organizationId),
 ])

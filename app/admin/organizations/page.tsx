@@ -18,6 +18,7 @@ interface Organization {
   clients_count: number
   orders_count: number
   usage_level: 'active' | 'setup_only' | 'no_activity'
+  last_seen_at: string | null
   days_since_last_activity: number | null
   completion_rate: number | null
   avg_order_value: number | null
@@ -80,7 +81,7 @@ export default function OrganizationsPage() {
     const selectedOrgData = organizations.filter((org) => selectedOrgs.includes(org.id))
     
     // Criar CSV
-    const headers = ['ID', 'Nome', 'Plano', 'Status', 'Uso', 'Usuários', 'Clientes', 'OS', 'MRR', 'Dias desde última atividade', 'Taxa de conclusão de OS (%)', 'Ticket médio', 'Produtos em estoque', 'Entradas de estoque', 'Dias até primeira ativação', 'Cadastro']
+    const headers = ['ID', 'Nome', 'Plano', 'Status', 'Uso', 'Usuários', 'Clientes', 'OS', 'MRR', 'Dias desde última atividade', 'Taxa de conclusão de OS (%)', 'Ticket médio', 'Produtos em estoque', 'Entradas de estoque', 'Dias até primeira ativação', 'Último acesso', 'Cadastro']
     const rows = selectedOrgData.map((org) => [
       org.id,
       org.name,
@@ -97,6 +98,7 @@ export default function OrganizationsPage() {
       org.plan === 'free' ? '' : org.products_count.toString(),
       org.plan === 'free' ? '' : org.stock_entries_count.toString(),
       org.time_to_activation_days?.toString() ?? '',
+      org.last_seen_at ? new Date(org.last_seen_at).toLocaleDateString('pt-BR') : '',
       new Date(org.created_at).toLocaleDateString('pt-BR'),
     ])
 

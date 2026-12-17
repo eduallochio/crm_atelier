@@ -19,6 +19,7 @@ interface Organization {
   clients_count: number
   orders_count: number
   usage_level: 'active' | 'setup_only' | 'no_activity'
+  last_seen_at: string | null
   days_since_last_activity: number | null
   completion_rate: number | null
   avg_order_value: number | null
@@ -91,6 +92,18 @@ export function OrganizationTable({
   // badge "Sem atividade"/"Só cadastro" — aqui mostramos neutro.
   const lastActivityLabel = (days: number | null) => {
     if (days === null) return { text: '—', className: 'text-gray-400 dark:text-gray-500' }
+    if (days === 0) return { text: 'Hoje', className: 'text-green-600 dark:text-green-400' }
+    if (days <= 7) return { text: `${days}d atrás`, className: 'text-green-600 dark:text-green-400' }
+    if (days <= 30) return { text: `${days}d atrás`, className: 'text-yellow-600 dark:text-yellow-400' }
+    return { text: `${days}d atrás`, className: 'text-red-600 dark:text-red-400 font-medium' }
+  }
+
+  // Último acesso real à plataforma (profiles.last_seen_at, gravado por
+  // requireAuth() no máximo 1x/dia) — distinto de "última atividade", que
+  // só conta OS/pagamento/caixa. Mesma escala de cor por recência.
+  const lastSeenLabel = (lastSeenAt: string | null) => {
+    if (!lastSeenAt) return { text: '—', className: 'text-gray-400 dark:text-gray-500' }
+    const days = Math.max(0, Math.floor((Date.now() - new Date(lastSeenAt).getTime()) / (1000 * 60 * 60 * 24)))
     if (days === 0) return { text: 'Hoje', className: 'text-green-600 dark:text-green-400' }
     if (days <= 7) return { text: `${days}d atrás`, className: 'text-green-600 dark:text-green-400' }
     if (days <= 30) return { text: `${days}d atrás`, className: 'text-yellow-600 dark:text-yellow-400' }
@@ -263,6 +276,12 @@ export function OrganizationTable({
                         {timeToActivationLabel(org.time_to_activation_days).text}
                       </dd>
                     </div>
+                    <div className="flex justify-between">
+                      <dt className="text-gray-500 dark:text-gray-400">Último acesso</dt>
+                      <dd className={lastSeenLabel(org.last_seen_at).className}>
+                        {lastSeenLabel(org.last_seen_at).text}
+                      </dd>
+                    </div>
                   </dl>
                 )}
 
@@ -298,7 +317,7 @@ export function OrganizationTable({
             {showExtraColumns ? (
               <>Ocultar colunas extras <ChevronUp className="h-3.5 w-3.5" /></>
             ) : (
-              <>Mostrar mais colunas (Ticket médio, Estoque, Ativação) <ChevronDown className="h-3.5 w-3.5" /></>
+              <>Mostrar mais colunas (Ticket médio, Estoque, Ativação, Último acesso) <ChevronDown className="h-3.5 w-3.5" /></>
             )}
           </button>
         </div>
@@ -355,6 +374,9 @@ export function OrganizationTable({
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Ativação
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Último acesso
                   </th>
                 </>
               )}
@@ -424,6 +446,9 @@ export function OrganizationTable({
                     </td>
                     <td className={`px-6 py-4 text-sm ${timeToActivationLabel(org.time_to_activation_days).className}`}>
                       {timeToActivationLabel(org.time_to_activation_days).text}
+                    </td>
+                    <td className={`px-6 py-4 text-sm ${lastSeenLabel(org.last_seen_at).className}`}>
+                      {lastSeenLabel(org.last_seen_at).text}
                     </td>
                   </>
                 )}
