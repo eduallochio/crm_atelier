@@ -42,6 +42,7 @@ import {
   Bell,
   ArrowLeftRight,
   LucideIcon,
+  CalendarDays,
 } from 'lucide-react'
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -75,7 +76,14 @@ const navigation: NavigationSection[] = [
     items: [
       { name: 'Clientes', href: '/clientes', icon: Users, tourId: 'nav-clientes', permission: 'clientes' },
       { name: 'Serviços', href: '/servicos', icon: Scissors, tourId: 'nav-servicos', permission: 'servicos' },
-      { name: 'Ordens de Serviço', href: '/ordens-servico', icon: FileText, tourId: 'nav-ordens', permission: 'ordens_servico' },
+      {
+        name: 'Ordens de Serviço', href: '/ordens-servico', icon: FileText,
+        tourId: 'nav-ordens', permission: 'ordens_servico',
+        subitems: [
+          { name: 'Lista', href: '/ordens-servico', icon: FileText },
+          { name: 'Agenda', href: '/ordens-servico/agenda', icon: CalendarDays },
+        ],
+      },
     ],
   },
   {

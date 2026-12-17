@@ -368,6 +368,14 @@ export default function AjudaPage() {
               ]} />
               <Shot src="/manual/ordens-nova.webp" alt="Janela de nova ordem de serviço" onZoom={onZoom} caption="A janela de nova ordem. O número (#000036…) só é criado depois que a ordem é gerada." />
 
+              <H3>Agenda</H3>
+              <P>Em <strong>Ordens de Serviço → Agenda</strong>, as entregas aparecem num calendário do mês, uma embaixo da outra em cada dia — útil pra enxergar rápido quantas entregas há numa semana, sem precisar filtrar a lista. Só aparecem ordens em aberto (pendentes ou em andamento); concluídas e canceladas não entram, já que não têm mais entrega pendente.</P>
+              <List items={[
+                <>Cada entrega aparece com a cor do prazo: vermelha se já estiver atrasada, amarela se for nos próximos dias, neutra se ainda houver tempo — a mesma cor usada na lista.</>,
+                <>Clique numa entrega para abrir a ficha completa da ordem na tela de Ordens de Serviço.</>,
+                <>Use as setas para navegar entre meses, e o botão “Hoje” para voltar ao mês atual.</>,
+              ]} />
+
               <H3>Embalagem na ordem</H3>
               <P>Se o ateliê usa caixas, papel de seda, fitas ou sacolas na entrega, dá para cadastrar esses itens como produto (em Estoque → Novo produto, marcando “Este produto é embalagem”) e adicioná-los na ordem, num campo próprio, separado dos serviços.</P>
               <List items={[

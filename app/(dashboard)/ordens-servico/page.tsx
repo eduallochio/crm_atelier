@@ -98,6 +98,12 @@ export default function OrdensServicoPage() {
     if (searchParams.get('pagamento') === 'pendente') setChip('undecided')
   }, [searchParams])
 
+  // Vindo da Agenda (?open=<id>) — abre a ficha da ordem direto
+  useEffect(() => {
+    const openId = searchParams.get('open')
+    if (openId) { setSelectedId(openId); setMobileDetail(true) }
+  }, [searchParams])
+
   const counts = useMemo(() => {
     const c = {} as Record<Exclude<Chip, ''>, number>
     for (const { key } of CHIPS) c[key] = orders.filter((o) => matchesChip(o, key, undecidedIds)).length
