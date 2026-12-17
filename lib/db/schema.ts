@@ -207,6 +207,8 @@ export const orgServiceOrders = pgTable('org_service_orders', {
   index('idx_orders_data').on(t.dataAbertura),
   index('idx_orders_org_status').on(t.organizationId, t.status),
   uniqueIndex('uq_order_numero_org').on(t.organizationId, t.numero),
+  index('idx_orders_created_by').on(t.createdByUserId),
+  index('idx_orders_concluded_by').on(t.concludedByUserId),
 ])
 
 // ─── 8. ORG SERVICE ORDER ITEMS ───────────────────────────────────────────────
@@ -221,7 +223,10 @@ export const orgServiceOrderItems = pgTable('org_service_order_items', {
   valorTotal:    numeric('valor_total', { precision: 10, scale: 2 }).notNull(),
   observacoes:   text('observacoes'),
   createdAt:     timestamp('created_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_order_items_order').on(t.orderId),
+  index('idx_order_items_service').on(t.serviceId),
+])
 
 // ─── 9.1. ORG SERVICE ORDER EMBALAGENS ────────────────────────────────────────
 
@@ -252,7 +257,9 @@ export const orgServiceOrderHistory = pgTable('org_service_order_history', {
   valorAnterior:  text('valor_anterior'),
   valorNovo:      text('valor_novo'),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_order_history_order').on(t.orderId),
+])
 
 // ─── 11. ORG SERVICE ORDER NOTES ──────────────────────────────────────────────
 
@@ -263,7 +270,9 @@ export const orgServiceOrderNotes = pgTable('org_service_order_notes', {
   userEmail:      text('user_email').notNull(),
   nota:           text('nota').notNull(),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_order_notes_order').on(t.orderId),
+])
 
 // ─── 12. ORG FINANCIAL CATEGORIES ────────────────────────────────────────────
 
@@ -277,7 +286,9 @@ export const orgFinancialCategories = pgTable('org_financial_categories', {
   ativo:          boolean('ativo').notNull().default(true),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt:      timestamp('updated_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_financial_categories_org').on(t.organizationId),
+])
 
 // ─── 13. ORG PAYMENT METHODS ──────────────────────────────────────────────────
 
@@ -310,7 +321,9 @@ export const orgSuppliers = pgTable('org_suppliers', {
   ativo:          boolean('ativo').notNull().default(true),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt:      timestamp('updated_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_suppliers_org').on(t.organizationId),
+])
 
 // ─── 15. ORG RECEIVABLES ──────────────────────────────────────────────────────
 
@@ -337,6 +350,9 @@ export const orgReceivables = pgTable('org_receivables', {
   // Garante no máximo 1 receivable por OS — evita duplicata em corrida de
   // requisições concorrentes ao sincronizar OS pendentes (ver sync-receivables.ts)
   uniqueIndex('uq_receivables_service_order').on(t.serviceOrderId).where(sql`service_order_id IS NOT NULL`),
+  index('idx_receivables_client').on(t.clientId),
+  index('idx_receivables_category').on(t.categoryId),
+  index('idx_receivables_payment_method').on(t.paymentMethodId),
 ])
 
 // ─── 16. ORG PAYABLES ─────────────────────────────────────────────────────────
@@ -363,6 +379,8 @@ export const orgPayables = pgTable('org_payables', {
   index('idx_payables_venc').on(t.dataVencimento),
   index('idx_payables_org_status').on(t.organizationId, t.status),
   index('idx_payables_recurring').on(t.recurringExpenseId),
+  index('idx_payables_supplier').on(t.supplierId),
+  index('idx_payables_category').on(t.categoryId),
 ])
 
 // ─── 16b. ORG RECURRING EXPENSES ────────────────────────────────────────────────
@@ -386,6 +404,8 @@ export const orgRecurringExpenses = pgTable('org_recurring_expenses', {
 }, (t) => [
   index('idx_recurring_expenses_org').on(t.organizationId),
   index('idx_recurring_expenses_ativo').on(t.ativo),
+  index('idx_recurring_expenses_supplier').on(t.supplierId),
+  index('idx_recurring_expenses_category').on(t.categoryId),
 ])
 
 // ─── 17. ORG TRANSACTIONS ─────────────────────────────────────────────────────
@@ -412,6 +432,10 @@ export const orgTransactions = pgTable('org_transactions', {
   index('idx_transactions_data').on(t.dataTransacao),
   index('idx_transactions_org_date').on(t.organizationId, t.dataTransacao),
   index('idx_transactions_order').on(t.serviceOrderId),
+  index('idx_transactions_category').on(t.categoryId),
+  index('idx_transactions_payment_method').on(t.paymentMethodId),
+  index('idx_transactions_receivable').on(t.receivableId),
+  index('idx_transactions_payable').on(t.payableId),
 ])
 
 // ─── 18. ORG CASHIERS ─────────────────────────────────────────────────────────
@@ -447,7 +471,11 @@ export const orgCashierSessions = pgTable('org_cashier_sessions', {
   observacoesFechamento: text('observacoes_fechamento'),
   createdAt:             timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt:             timestamp('updated_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_cashier_sessions_org').on(t.organizationId),
+  index('idx_cashier_sessions_usuario_abertura').on(t.usuarioAberturaId),
+  index('idx_cashier_sessions_usuario_fechamento').on(t.usuarioFechamentoId),
+])
 
 // ─── 20. ORG CASHIER MOVEMENTS ────────────────────────────────────────────────
 
@@ -465,7 +493,12 @@ export const orgCashierMovements = pgTable('org_cashier_movements', {
   dataMovimento:    timestamp('data_movimento', { withTimezone: true }).defaultNow(),
   observacoes:      text('observacoes'),
   createdAt:        timestamp('created_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_cashier_movements_org').on(t.organizationId),
+  index('idx_cashier_movements_sessao').on(t.sessaoId),
+  index('idx_cashier_movements_usuario').on(t.usuarioId),
+  index('idx_cashier_movements_metodo_pagamento').on(t.metodoPagamentoId),
+])
 
 // ─── 21. ORG CASHIER RECONCILIATIONS ──────────────────────────────────────────
 
@@ -479,7 +512,11 @@ export const orgCashierReconciliations = pgTable('org_cashier_reconciliations', 
   diferenca:        numeric('diferenca', { precision: 10, scale: 2 }),
   observacoes:      text('observacoes'),
   createdAt:        timestamp('created_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_cashier_reconciliations_org').on(t.organizationId),
+  index('idx_cashier_reconciliations_sessao').on(t.sessaoId),
+  index('idx_cashier_reconciliations_metodo_pagamento').on(t.metodoPagamentoId),
+])
 
 // ─── 22. ORG ORDER SETTINGS ───────────────────────────────────────────────────
 
@@ -636,7 +673,10 @@ export const orgStockEntries = pgTable('org_stock_entries', {
   valorTotal:     numeric('valor_total', { precision: 10, scale: 2 }),
   observacoes:    text('observacoes'),
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
-})
+}, (t) => [
+  index('idx_stock_entries_org').on(t.organizationId),
+  index('idx_stock_entries_supplier').on(t.supplierId),
+])
 
 // ─── 28. ORG STOCK ENTRY ITEMS ────────────────────────────────────────────────
 
@@ -649,7 +689,10 @@ export const orgStockEntryItems = pgTable('org_stock_entry_items', {
   unidade:       text('unidade').notNull().default('un'),
   precoUnitario: numeric('preco_unitario', { precision: 10, scale: 2 }),
   precoTotal:    numeric('preco_total', { precision: 10, scale: 2 }),
-})
+}, (t) => [
+  index('idx_stock_entry_items_entry').on(t.entryId),
+  index('idx_stock_entry_items_product').on(t.productId),
+])
 
 // ─── 29. PLANS ────────────────────────────────────────────────────────────────
 
@@ -948,6 +991,7 @@ export const npsResponses = pgTable('nps_responses', {
   createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
 }, (t) => [
   index('idx_nps_responses_user').on(t.userId),
+  index('idx_nps_responses_org').on(t.organizationId),
 ])
 
 // ─── 41. TESTIMONIAL SUBMISSIONS ──────────────────────────────────────────────
