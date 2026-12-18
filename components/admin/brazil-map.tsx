@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/card'
 import { MapPin } from 'lucide-react'
@@ -15,9 +16,16 @@ interface SvgMapLocation {
 const brazil = brazilMap as unknown as { viewBox: string; locations: SvgMapLocation[] }
 
 interface BrazilMapProps {
-  data: Record<string, number>
-  noStateCount: number
+  dataAll: Record<string, number>
+  dataFree: Record<string, number>
+  dataPaid: Record<string, number>
+  noStateCountAll: number
+  noStateCountFree: number
+  noStateCountPaid: number
 }
+
+type PlanFilter = 'all' | 'free' | 'paid'
+const PLAN_FILTER_LABELS: Record<PlanFilter, string> = { all: 'Todos', free: 'Free', paid: 'Pagantes' }
 
 // Escala de 5 degraus de uma cor só — suficiente pra um mapa coroplético
 // de intensidade, sem precisar de paleta multicor. Índice 0 nunca é usado
@@ -25,8 +33,11 @@ interface BrazilMapProps {
 const COLOR_SCALE = ['#dbeafe', '#93c5fd', '#60a5fa', '#3b82f6', '#1d4ed8']
 const COLOR_EMPTY = '#e5e7eb' // gray-200
 
-export function BrazilMap({ data, noStateCount }: BrazilMapProps) {
+export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStateCountFree, noStateCountPaid }: BrazilMapProps) {
   const router = useRouter()
+  const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
+  const data = planFilter === 'free' ? dataFree : planFilter === 'paid' ? dataPaid : dataAll
+  const noStateCount = planFilter === 'free' ? noStateCountFree : planFilter === 'paid' ? noStateCountPaid : noStateCountAll
   const entries = Object.entries(data)
   const max = entries.length > 0 ? Math.max(...entries.map(([, v]) => v)) : 0
   const hasData = entries.length > 0 && max > 0
@@ -44,12 +55,30 @@ export function BrazilMap({ data, noStateCount }: BrazilMapProps) {
 
   return (
     <Card className="p-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h3 className="text-lg font-semibold">Distribuição Geográfica</h3>
           <p className="text-sm text-muted-foreground">Organizações por estado</p>
         </div>
-        <MapPin className="h-5 w-5 text-blue-500" />
+        <div className="flex items-center gap-3">
+          <div className="flex items-center rounded-md border border-border p-0.5 text-sm">
+            {(Object.keys(PLAN_FILTER_LABELS) as PlanFilter[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPlanFilter(key)}
+                className={`rounded px-3 py-1 transition-colors ${
+                  planFilter === key
+                    ? 'bg-blue-500 text-white'
+                    : 'text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                {PLAN_FILTER_LABELS[key]}
+              </button>
+            ))}
+          </div>
+          <MapPin className="h-5 w-5 text-blue-500" />
+        </div>
       </div>
 
       {hasData ? (
@@ -92,7 +121,10 @@ export function BrazilMap({ data, noStateCount }: BrazilMapProps) {
               <span>Mais</span>
             </div>
             {noStateCount > 0 && (
-              <span>{noStateCount} organizaç{noStateCount === 1 ? 'ão sem' : 'ões sem'} UF cadastrada</span>
+              <span>
+                {noStateCount} organizaç{noStateCount === 1 ? 'ão' : 'ões'}
+                {planFilter !== 'all' ? ` (${PLAN_FILTER_LABELS[planFilter].toLowerCase()})` : ''} sem UF cadastrada
+              </span>
             )}
           </div>
         </>

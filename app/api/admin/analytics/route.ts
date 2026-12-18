@@ -61,15 +61,18 @@ export async function GET() {
 
       // Distribuição geográfica das organizações por UF — alimenta o mapa
       // do Brasil em BrazilMap. state vem como sigla (SP, RJ...), já no
-      // formato esperado pelo componente.
-      db.select({ state: organizations.state, cnt: count() })
+      // formato esperado pelo componente. Agrupado também por plan pra
+      // montar os 3 recortes do toggle (todos/free/pagantes) sem precisar
+      // de uma query a mais por recorte.
+      db.select({ state: organizations.state, plan: organizations.plan, cnt: count() })
         .from(organizations)
         .where(isNotNull(organizations.state))
-        .groupBy(organizations.state),
+        .groupBy(organizations.state, organizations.plan),
 
-      db.select({ cnt: count() })
+      db.select({ plan: organizations.plan, cnt: count() })
         .from(organizations)
-        .where(drizzleSql`${organizations.state} IS NULL OR ${organizations.state} = ''`),
+        .where(drizzleSql`${organizations.state} IS NULL OR ${organizations.state} = ''`)
+        .groupBy(organizations.plan),
     ])
 
     const planPrices: Record<string, number> = {}
@@ -109,11 +112,34 @@ export async function GET() {
     const churnCancelled = Number(cr.cancelled)
     const churnRate      = churnTotal > 0 ? Math.round((churnCancelled / churnTotal) * 1000) / 10 : 0
 
-    const byState: Record<string, number> = {}
+    // 3 recortes do toggle do mapa: todos, só free, e "pagantes" (pro +
+    // enterprise agrupados — juntos são poucas organizações hoje, fatiar
+    // em 4 recortes deixaria o mapa de enterprise quase vazio e pouco útil).
+    // 'paid' é só pro/enterprise — plan nulo/desconhecido não entra em
+    // nenhum dos dois recortes (mas sempre conta em byStateAll), pra não
+    // inflar "Pagantes" silenciosamente caso surja um valor de plano novo.
+    const isPaidPlan = (plan: string | null) => plan === 'pro' || plan === 'enterprise'
+
+    const byStateAll:  Record<string, number> = {}
+    const byStateFree: Record<string, number> = {}
+    const byStatePaid: Record<string, number> = {}
     for (const r of stateResult) {
-      if (r.state) byState[r.state] = Number(r.cnt)
+      if (!r.state) continue
+      const cnt = Number(r.cnt)
+      byStateAll[r.state] = (byStateAll[r.state] ?? 0) + cnt
+      if (r.plan === 'free') {
+        byStateFree[r.state] = (byStateFree[r.state] ?? 0) + cnt
+      } else if (isPaidPlan(r.plan)) {
+        byStatePaid[r.state] = (byStatePaid[r.state] ?? 0) + cnt
+      }
     }
-    const noStateCount = Number(noStateResult[0]?.cnt ?? 0)
+    let noStateCountAll = 0, noStateCountFree = 0, noStateCountPaid = 0
+    for (const r of noStateResult) {
+      const cnt = Number(r.cnt)
+      noStateCountAll += cnt
+      if (r.plan === 'free') noStateCountFree += cnt
+      else if (isPaidPlan(r.plan)) noStateCountPaid += cnt
+    }
 
     return NextResponse.json({
       monthly,
@@ -128,8 +154,12 @@ export async function GET() {
         ],
       },
       topOrgs,
-      byState,
-      noStateCount,
+      byState:     byStateAll,
+      byStateFree,
+      byStatePaid,
+      noStateCount:     noStateCountAll,
+      noStateCountFree,
+      noStateCountPaid,
     })
   } catch (error) {
     if ((error as Error).message === 'UNAUTHORIZED' || (error as Error).message === 'FORBIDDEN') {

@@ -46,7 +46,11 @@ interface AnalyticsData {
     growth: number
   }[]
   byState: Record<string, number>
+  byStateFree: Record<string, number>
+  byStatePaid: Record<string, number>
   noStateCount: number
+  noStateCountFree: number
+  noStateCountPaid: number
 }
 
 const PLAN_COLORS: Record<string, string> = {
@@ -255,7 +259,14 @@ export default function AdminAnalyticsPage() {
       <GrowthChart data={data.monthly} />
 
       {/* Distribuição Geográfica */}
-      <BrazilMap data={data.byState} noStateCount={data.noStateCount} />
+      <BrazilMap
+        dataAll={data.byState}
+        dataFree={data.byStateFree}
+        dataPaid={data.byStatePaid}
+        noStateCountAll={data.noStateCount}
+        noStateCountFree={data.noStateCountFree}
+        noStateCountPaid={data.noStateCountPaid}
+      />
 
       {/* Churn + Top Orgs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
