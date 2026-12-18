@@ -72,7 +72,9 @@ export default function OrganizationsPage() {
   // inicial só lê a URL na primeira montagem, sem isso o filtro travaria
   // no primeiro valor.
   useEffect(() => {
-    setUfFilter(searchParams.get('uf')?.toUpperCase() ?? 'all')
+    const raw = searchParams.get('uf')
+    if (!raw) { setUfFilter('all'); return }
+    setUfFilter(raw.toLowerCase() === '__none__' ? '__none__' : raw.toUpperCase())
   }, [searchParams])
 
   // Filtrar organizações
@@ -81,7 +83,7 @@ export default function OrganizationsPage() {
     const matchesPlan = planFilter === 'all' || org.plan === planFilter
     const matchesState = stateFilter === 'all' || org.state === stateFilter
     const matchesUsage = usageFilter === 'all' || org.usage_level === usageFilter
-    const matchesUf = ufFilter === 'all' || org.uf === ufFilter
+    const matchesUf = ufFilter === 'all' || (ufFilter === '__none__' ? !org.uf : org.uf === ufFilter)
     return matchesSearch && matchesPlan && matchesState && matchesUsage && matchesUf
   })
 
@@ -224,6 +226,7 @@ export default function OrganizationsPage() {
               className="w-full h-10 px-3 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
             >
               <option value="all">Todos os estados</option>
+              <option value="__none__">Sem localização cadastrada</option>
               {BRAZIL_STATES.map((s) => (
                 <option key={s.uf} value={s.uf}>{s.name}</option>
               ))}

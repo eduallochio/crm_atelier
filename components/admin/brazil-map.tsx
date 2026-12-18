@@ -52,6 +52,11 @@ export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStat
   const data = planFilter === 'free' ? dataFree : planFilter === 'paid' ? dataPaid : dataAll
   const noStateCount = planFilter === 'free' ? noStateCountFree : planFilter === 'paid' ? noStateCountPaid : noStateCountAll
   const entries = Object.entries(data)
+  // Cobertura de localização do recorte ativo — soma das contagens por UF
+  // (dataAll/Free/Paid já vêm filtradas) + as sem UF do mesmo recorte.
+  const withUfCount = entries.reduce((sum, [, v]) => sum + v, 0)
+  const totalCount = withUfCount + noStateCount
+  const coveragePct = totalCount > 0 ? Math.round((withUfCount / totalCount) * 100) : 0
   const max = entries.length > 0 ? Math.max(...entries.map(([, v]) => v)) : 0
   const hasData = entries.length > 0 && max > 0
 
@@ -71,7 +76,7 @@ export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStat
     if (count === 0) { setOrgs([]); return }
     setLoadingOrgs(true)
     try {
-      const res = await fetch(`/api/admin/organizations/by-state?uf=${uf}&plan=${planFilter}`)
+      const res = await fetch(`/api/admin/organizations/by-state?uf=${encodeURIComponent(uf)}&plan=${encodeURIComponent(planFilter)}`)
       setOrgs(res.ok ? await res.json() : [])
     } catch {
       setOrgs([])
@@ -193,13 +198,32 @@ export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStat
               ))}
               <span>Mais</span>
             </div>
-            {noStateCount > 0 && (
-              <span>
-                {noStateCount} organizaç{noStateCount === 1 ? 'ão' : 'ões'}
-                {planFilter !== 'all' ? ` (${PLAN_FILTER_LABELS[planFilter].toLowerCase()})` : ''} sem UF cadastrada
-              </span>
-            )}
           </div>
+
+          {noStateCount > 0 && (
+            <div className="mt-3 rounded-md border border-dashed border-amber-300 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-amber-800 dark:text-amber-300">
+                  {coveragePct}% das organizações
+                  {planFilter !== 'all' ? ` (${PLAN_FILTER_LABELS[planFilter].toLowerCase()})` : ''} têm localização cadastrada
+                </span>
+                <button
+                  type="button"
+                  onClick={() => router.push('/admin/organizations?uf=__none__')}
+                  className="shrink-0 font-medium text-amber-700 hover:underline dark:text-amber-400"
+                >
+                  {/* Navega sem filtro de plano (a tabela não tem um recorte
+                      "pagantes" agrupado) — por isso usa sempre
+                      noStateCountAll aqui, não noStateCount do recorte
+                      ativo, pra o número bater com o que a tabela mostra. */}
+                  Ver todas as {noStateCountAll} sem UF
+                </button>
+              </div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-amber-200/60 dark:bg-amber-900/50">
+                <div className="h-full rounded-full bg-amber-500" style={{ width: `${coveragePct}%` }} />
+              </div>
+            </div>
+          )}
         </>
       ) : (
         <div className="h-64 flex items-center justify-center border-2 border-dashed border-muted rounded-lg">
