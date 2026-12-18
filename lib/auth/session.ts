@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { db } from '@/lib/db'
@@ -128,11 +129,17 @@ export async function requireAuth(): Promise<SessionUser> {
     // acessando, não a dona da organização). Condição no próprio UPDATE
     // evita round-trip de leitura prévia e só grava 1x/dia (CURRENT_DATE),
     // mantendo o custo de IO mínimo mesmo com múltiplas chamadas por página.
-    db.execute(sql`
-      UPDATE profiles SET last_seen_at = now()
-      WHERE id = ${user.id}::uuid
-        AND (last_seen_at IS NULL OR last_seen_at < CURRENT_DATE)
-    `).catch((error) => logServerError('[requireAuth last_seen_at]', error, undefined, user.organizationId))
+    // after() (não só .catch() sem await) é obrigatório aqui: em serverless
+    // a function pode ser congelada assim que a resposta é montada,
+    // cortando a conexão no meio do UPDATE — after() mantém a function viva
+    // até a Promise terminar, sem atrasar a resposta ao usuário.
+    after(() =>
+      db.execute(sql`
+        UPDATE profiles SET last_seen_at = now()
+        WHERE id = ${user.id}::uuid
+          AND (last_seen_at IS NULL OR last_seen_at < CURRENT_DATE)
+      `).catch((error) => logServerError('[requireAuth last_seen_at]', error, undefined, user.organizationId))
+    )
   }
   return user
 }

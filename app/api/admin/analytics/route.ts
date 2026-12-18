@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireMasterFast } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { organizations, orgClients, orgServiceOrders, plans } from '@/lib/db/schema'
-import { eq, gte, isNotNull, sql as drizzleSql, count } from 'drizzle-orm'
+import { eq, gte, sql as drizzleSql, count } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 export async function GET() {
@@ -66,7 +66,7 @@ export async function GET() {
       // de uma query a mais por recorte.
       db.select({ state: organizations.state, plan: organizations.plan, cnt: count() })
         .from(organizations)
-        .where(isNotNull(organizations.state))
+        .where(drizzleSql`${organizations.state} IS NOT NULL AND ${organizations.state} != ''`)
         .groupBy(organizations.state, organizations.plan),
 
       db.select({ plan: organizations.plan, cnt: count() })
