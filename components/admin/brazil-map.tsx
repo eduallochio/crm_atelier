@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/card'
-import { MapPin } from 'lucide-react'
+import { Popover, PopoverContent, PopoverAnchor } from '@/components/ui/popover'
+import { MapPin, Loader2, ArrowRight } from 'lucide-react'
 // @svg-maps/brazil não expõe um .d.ts resolvível pelo nosso tsconfig —
 // tipagem mínima aqui, só com o que o componente de fato usa.
 import brazilMap from '@svg-maps/brazil'
@@ -26,6 +27,15 @@ interface BrazilMapProps {
 
 type PlanFilter = 'all' | 'free' | 'paid'
 const PLAN_FILTER_LABELS: Record<PlanFilter, string> = { all: 'Todos', free: 'Free', paid: 'Pagantes' }
+const PLAN_LABELS: Record<string, string> = { free: 'Free', pro: 'Pro', enterprise: 'Enterprise' }
+
+interface OrgListItem { id: string; name: string; plan: string }
+interface SelectedState { uf: string; name: string; count: number; rect: DOMRect }
+
+// Máximo de nomes mostrados dentro do popover antes de truncar com "+N" —
+// um popover não é lugar pra rolar uma lista de dezenas de organizações,
+// pra isso existe o link "Ver todas" que leva à tabela completa.
+const POPOVER_MAX_ITEMS = 8
 
 // Escala de 5 degraus de uma cor só — suficiente pra um mapa coroplético
 // de intensidade, sem precisar de paleta multicor. Índice 0 nunca é usado
@@ -36,6 +46,9 @@ const COLOR_EMPTY = '#e5e7eb' // gray-200
 export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStateCountFree, noStateCountPaid }: BrazilMapProps) {
   const router = useRouter()
   const [planFilter, setPlanFilter] = useState<PlanFilter>('all')
+  const [selected, setSelected] = useState<SelectedState | null>(null)
+  const [orgs, setOrgs] = useState<OrgListItem[]>([])
+  const [loadingOrgs, setLoadingOrgs] = useState(false)
   const data = planFilter === 'free' ? dataFree : planFilter === 'paid' ? dataPaid : dataAll
   const noStateCount = planFilter === 'free' ? noStateCountFree : planFilter === 'paid' ? noStateCountPaid : noStateCountAll
   const entries = Object.entries(data)
@@ -53,6 +66,20 @@ export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStat
     return COLOR_SCALE[step]
   }
 
+  const openStatePopover = async (uf: string, name: string, count: number, target: Element) => {
+    setSelected({ uf, name, count, rect: target.getBoundingClientRect() })
+    if (count === 0) { setOrgs([]); return }
+    setLoadingOrgs(true)
+    try {
+      const res = await fetch(`/api/admin/organizations/by-state?uf=${uf}&plan=${planFilter}`)
+      setOrgs(res.ok ? await res.json() : [])
+    } catch {
+      setOrgs([])
+    } finally {
+      setLoadingOrgs(false)
+    }
+  }
+
   return (
     <Card className="p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -66,7 +93,7 @@ export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStat
               <button
                 key={key}
                 type="button"
-                onClick={() => setPlanFilter(key)}
+                onClick={() => { setPlanFilter(key); setSelected(null) }}
                 className={`rounded px-3 py-1 transition-colors ${
                   planFilter === key
                     ? 'bg-blue-500 text-white'
@@ -98,19 +125,65 @@ export function BrazilMap({ dataAll, dataFree, dataPaid, noStateCountAll, noStat
                   role="button"
                   tabIndex={0}
                   aria-label={`${loc.name}: ${count} organizaç${count === 1 ? 'ão' : 'ões'}`}
-                  onClick={() => router.push(`/admin/organizations?uf=${uf}`)}
+                  onClick={(e) => openStatePopover(uf, loc.name, count, e.currentTarget)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      router.push(`/admin/organizations?uf=${uf}`)
+                      openStatePopover(uf, loc.name, count, e.currentTarget)
                     }
                   }}
                 >
-                  <title>{loc.name}: {count} organizaç{count === 1 ? 'ão' : 'ões'} (clique para filtrar)</title>
+                  <title>{loc.name}: {count} organizaç{count === 1 ? 'ão' : 'ões'} (clique para ver)</title>
                 </path>
               )
             })}
           </svg>
+
+          <Popover open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null) }}>
+            {selected && (
+              <PopoverAnchor
+                virtualRef={{ current: { getBoundingClientRect: () => selected.rect } }}
+              />
+            )}
+            {selected && (
+              <PopoverContent className="w-72" onOpenAutoFocus={(e) => e.preventDefault()}>
+                <p className="font-semibold mb-1">{selected.name}</p>
+                <p className="text-xs text-muted-foreground mb-3">
+                  {selected.count} organizaç{selected.count === 1 ? 'ão' : 'ões'}
+                  {planFilter !== 'all' ? ` (${PLAN_FILTER_LABELS[planFilter].toLowerCase()})` : ''}
+                </p>
+
+                {loadingOrgs ? (
+                  <div className="flex items-center justify-center py-4 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  </div>
+                ) : selected.count === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhuma organização aqui.</p>
+                ) : (
+                  <ul className="space-y-1.5 text-sm">
+                    {orgs.slice(0, POPOVER_MAX_ITEMS).map((org) => (
+                      <li key={org.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{org.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{PLAN_LABELS[org.plan] ?? org.plan}</span>
+                      </li>
+                    ))}
+                    {orgs.length > POPOVER_MAX_ITEMS && (
+                      <li className="text-xs text-muted-foreground">+{orgs.length - POPOVER_MAX_ITEMS} outras</li>
+                    )}
+                  </ul>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => router.push(`/admin/organizations?uf=${selected.uf}`)}
+                  className="mt-3 flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                >
+                  Ver {selected.count > 0 ? `todas as ${selected.count} organizações` : 'na tabela'}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </PopoverContent>
+            )}
+          </Popover>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
