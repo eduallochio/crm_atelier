@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
@@ -13,6 +14,14 @@ import {
   Loader2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { PlanBadge } from '@/components/admin/subscription-badge'
 import { toast } from 'sonner'
 
@@ -32,35 +41,85 @@ interface SubscriptionTabProps {
 
 export function SubscriptionTab({ organization, onRefresh }: SubscriptionTabProps) {
   const [loadingPlan, setLoadingPlan] = useState(false)
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false)
+  const [upgradeCycle, setUpgradeCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
+  const [upgradeAmount, setUpgradeAmount] = useState('')
+  // true assim que o admin edita o valor manualmente — depois disso, trocar
+  // o ciclo não deve mais sobrescrever o que foi digitado (ex: desconto
+  // negociado à parte)
+  const [amountTouched, setAmountTouched] = useState(false)
+  const [upgradePaymentMethod, setUpgradePaymentMethod] = useState('')
+  const [upgradeNotes, setUpgradeNotes] = useState('')
 
-  async function changePlan(newPlan: string) {
-    // Upgrade manual pra Pro (ex: pagamento confirmado fora do Asaas — Pix
-    // direto + comprovante por WhatsApp, usado enquanto a chave Pix da
-    // conta Asaas estiver instável, ver admin_error_logs) precisa do ciclo
-    // pra calcular a data de renovação e o bônus de 60 dias corretamente —
-    // ver app/api/admin/organizations/[id]/plan/route.ts
-    let cycle: 'MONTHLY' | 'YEARLY' = 'MONTHLY'
-    if (newPlan === 'pro') {
-      const input = prompt('Ciclo pago por "mensal" ou "anual"?', 'mensal')
-      if (!input) return
-      const normalized = input.trim().toLowerCase()
-      if (normalized !== 'mensal' && normalized !== 'anual') {
-        toast.error('Digite "mensal" ou "anual"')
-        return
-      }
-      cycle = normalized === 'anual' ? 'YEARLY' : 'MONTHLY'
+  // Preço real do plano Pro — pré-preenche o valor do upgrade manual, editável
+  // pra cobrir desconto negociado à parte
+  const { data: dbPlans } = useQuery<{ slug: string; price: number; price_annual: number | null }[]>({
+    queryKey: ['admin-plans'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/plans')
+      if (!res.ok) return []
+      return res.json()
+    },
+    staleTime: 10 * 60 * 1000,
+  })
+  const proPlan = dbPlans?.find((p) => p.slug === 'pro')
+
+  function openUpgradeDialog() {
+    setUpgradeCycle('MONTHLY')
+    setUpgradeAmount(proPlan ? String(proPlan.price) : '')
+    setAmountTouched(false)
+    setUpgradePaymentMethod('')
+    setUpgradeNotes('')
+    setShowUpgradeDialog(true)
+  }
+
+  function onCycleChange(cycle: 'MONTHLY' | 'YEARLY') {
+    setUpgradeCycle(cycle)
+    if (!proPlan || amountTouched) return
+    setUpgradeAmount(String(cycle === 'YEARLY' ? (proPlan.price_annual ?? proPlan.price) : proPlan.price))
+  }
+
+  async function confirmManualUpgrade() {
+    if (!upgradePaymentMethod.trim()) {
+      toast.error('Informe a forma de pagamento')
+      return
     }
-
     setLoadingPlan(true)
     try {
       const res = await fetch(`/api/admin/organizations/${organization.id}/plan`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: newPlan, cycle }),
+        body: JSON.stringify({
+          plan: 'pro',
+          cycle: upgradeCycle,
+          amount: upgradeAmount ? Number(upgradeAmount) : undefined,
+          payment_method: upgradePaymentMethod,
+          notes: upgradeNotes,
+        }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erro ao alterar plano')
-      toast.success(`Plano alterado para ${newPlan}`)
+      toast.success('Plano alterado para pro')
+      setShowUpgradeDialog(false)
+      onRefresh?.()
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setLoadingPlan(false)
+    }
+  }
+
+  async function downgradeToFree() {
+    setLoadingPlan(true)
+    try {
+      const res = await fetch(`/api/admin/organizations/${organization.id}/plan`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: 'free' }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Erro ao alterar plano')
+      toast.success('Plano alterado para free')
       onRefresh?.()
     } catch (err) {
       toast.error((err as Error).message)
@@ -109,7 +168,7 @@ export function SubscriptionTab({ organization, onRefresh }: SubscriptionTabProp
             <Button
               className="gap-2"
               disabled={loadingPlan}
-              onClick={() => changePlan('pro')}
+              onClick={openUpgradeDialog}
               title="Ativa o Pro com data de renovação e bônus de 60 dias — use após confirmar um pagamento feito fora do Asaas (ex: Pix direto + comprovante por WhatsApp)"
             >
               {loadingPlan ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpCircle className="w-4 h-4" />}
@@ -117,7 +176,7 @@ export function SubscriptionTab({ organization, onRefresh }: SubscriptionTabProp
             </Button>
           )}
           {organization.plan === 'pro' && (
-            <Button variant="outline" className="gap-2" disabled={loadingPlan} onClick={() => changePlan('free')}>
+            <Button variant="outline" className="gap-2" disabled={loadingPlan} onClick={downgradeToFree}>
               {loadingPlan ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowDownCircle className="w-4 h-4" />}
               Downgrade para Free
             </Button>
@@ -227,6 +286,76 @@ export function SubscriptionTab({ organization, onRefresh }: SubscriptionTabProp
           </div>
         </div>
       </div>
+
+      {/* Dialog de upgrade manual — registra como o pagamento foi feito
+          (manual_payments) pra aparecer em /admin/billing junto das faturas
+          reais do Asaas, já que esse pagamento nunca passa pelo gateway */}
+      <AlertDialog open={showUpgradeDialog} onOpenChange={setShowUpgradeDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ativar Pro manualmente</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-4">
+                <p>
+                  Use após confirmar um pagamento recebido fora do Asaas
+                  (ex: Pix direto pro CNPJ + comprovante por WhatsApp).
+                </p>
+                <div className="space-y-2">
+                  <Label>Ciclo</Label>
+                  <Select value={upgradeCycle} onValueChange={(v) => onCycleChange(v as 'MONTHLY' | 'YEARLY')}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MONTHLY">Mensal</SelectItem>
+                      <SelectItem value="YEARLY">Anual</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Valor recebido (R$)</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={upgradeAmount}
+                    onChange={(e) => { setUpgradeAmount(e.target.value); setAmountTouched(true) }}
+                    placeholder={proPlan ? undefined : 'Carregando preço do plano...'}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Forma de pagamento</Label>
+                  <Input
+                    value={upgradePaymentMethod}
+                    onChange={(e) => setUpgradePaymentMethod(e.target.value)}
+                    placeholder="Ex: Pix direto, Depósito, Dinheiro"
+                    autoFocus
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Observação (opcional)</Label>
+                  <Textarea
+                    value={upgradeNotes}
+                    onChange={(e) => setUpgradeNotes(e.target.value)}
+                    placeholder="Ex: comprovante enviado por WhatsApp em 18/12"
+                    rows={2}
+                  />
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={!upgradePaymentMethod.trim() || loadingPlan}
+              onClick={(e) => { e.preventDefault(); confirmManualUpgrade() }}
+            >
+              {loadingPlan ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Confirmar upgrade
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

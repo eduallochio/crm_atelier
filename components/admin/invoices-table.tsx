@@ -24,6 +24,9 @@ interface Invoice {
   dueDate: string
   paidDate?: string | null
   invoiceUrl?: string | null
+  source?: 'manual'
+  paymentMethod?: string
+  notes?: string | null
 }
 
 interface InvoicesTableProps {
@@ -118,7 +121,18 @@ export function InvoicesTable({ invoices }: InvoicesTableProps) {
                   return (
                     <tr key={invoice.id} className="hover:bg-muted/50 transition-colors">
                       <td className="p-4">
-                        <div className="font-medium">{invoice.organizationName}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">{invoice.organizationName}</span>
+                          {invoice.source === 'manual' && (
+                            <Badge
+                              variant="outline"
+                              className="text-amber-700 border-amber-300 dark:text-amber-400 dark:border-amber-800"
+                              title={invoice.notes ? `${invoice.paymentMethod} — ${invoice.notes}` : invoice.paymentMethod}
+                            >
+                              Manual
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="p-4">
                         <Badge variant="outline">{invoice.plan}</Badge>

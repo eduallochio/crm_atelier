@@ -1025,6 +1025,28 @@ export const testimonialSubmissions = pgTable('testimonial_submissions', {
   index('idx_testimonial_submissions_org').on(t.organizationId),
 ])
 
+// ─── 42. MANUAL PAYMENTS ──────────────────────────────────────────────────────
+// Pagamento de assinatura recebido fora do Asaas (ex: Pix direto pro CNPJ de
+// Eduardo + comprovante por WhatsApp, usado enquanto a chave Pix da conta
+// Asaas estiver instável — ver admin_error_logs). Criado junto com o upgrade
+// manual em PUT /api/admin/organizations/[id]/plan. Sem RLS — dado interno
+// do negócio, não de uma organização operando o sistema (mesmo padrão de
+// admin_logs/admin_error_logs).
+
+export const manualPayments = pgTable('manual_payments', {
+  id:             uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  plan:           text('plan').notNull(),
+  cycle:          text('cycle').notNull(), // 'MONTHLY' | 'YEARLY'
+  amount:         numeric('amount', { precision: 10, scale: 2 }).notNull(),
+  paymentMethod:  text('payment_method').notNull(),
+  notes:          text('notes'),
+  adminEmail:     text('admin_email'),
+  createdAt:      timestamp('created_at', { withTimezone: true }).defaultNow(),
+}, (t) => [
+  index('idx_manual_payments_org').on(t.organizationId),
+])
+
 // ─────────────────────────────────────────────────────────────────────────────
 // TIPOS INFERIDOS (usar em todo o projeto — não criar interfaces manualmente)
 // ─────────────────────────────────────────────────────────────────────────────

@@ -36,6 +36,12 @@ interface Invoice {
   dueDate: string
   paidDate: string | null
   invoiceUrl: string | null
+  // Pagamentos recebidos fora do Asaas (ex: Pix direto + comprovante por
+  // WhatsApp) — ver app/api/admin/manual-payments/route.ts. Ausente nas
+  // faturas reais do Asaas (source indefinido ali).
+  source?: 'manual'
+  paymentMethod?: string
+  notes?: string | null
 }
 
 // Taxa de mensageria do Asaas (SMS/WhatsApp de notificação) — cobrada à parte,
@@ -79,12 +85,26 @@ function useInvoicesData() {
   })
 }
 
+function useManualPaymentsData() {
+  return useQuery<Invoice[]>({
+    queryKey: ['admin-manual-payments'],
+    queryFn: async () => {
+      const res = await fetch('/api/admin/manual-payments')
+      if (!res.ok) return []
+      return res.json()
+    },
+    staleTime: 60_000,
+  })
+}
+
 export default function AdminBillingPage() {
   const { data: dashboard, isLoading: dashLoading } = useBillingData()
   const { data: analytics, isLoading: analyticsLoading } = useAnalyticsData()
-  const { data: invoices, isLoading: invoicesLoading } = useInvoicesData()
+  const { data: asaasInvoices, isLoading: invoicesLoading } = useInvoicesData()
+  const { data: manualPayments, isLoading: manualLoading } = useManualPaymentsData()
 
-  const isLoading = dashLoading || analyticsLoading || invoicesLoading
+  const isLoading = dashLoading || analyticsLoading || invoicesLoading || manualLoading
+  const invoices = [...(asaasInvoices ?? []), ...(manualPayments ?? [])]
 
   const metrics = [
     {
@@ -127,9 +147,13 @@ export default function AdminBillingPage() {
     forecast: 0,
   }))
 
-  const paidInvoices = (invoices ?? []).filter((inv) => inv.status === 'paid')
+  const paidInvoices = invoices.filter((inv) => inv.status === 'paid')
   const totalReceivedNet = paidInvoices.reduce((sum, inv) => sum + inv.netAmount, 0)
-  const totalMessagingFees = paidInvoices.length * MESSAGING_FEE_PER_PAYMENT
+  // Taxa de mensageria é cobrada só pelo Asaas (SMS/WhatsApp de notificação
+  // por cobrança) — pagamentos manuais (source: 'manual') nunca passam pelo
+  // gateway, então não geram essa taxa
+  const messagingFeeCount = paidInvoices.filter((inv) => inv.source !== 'manual').length
+  const totalMessagingFees = messagingFeeCount * MESSAGING_FEE_PER_PAYMENT
   const totalReceivedAfterMessaging = totalReceivedNet - totalMessagingFees
 
   const churn = analytics?.churn
@@ -166,7 +190,7 @@ export default function AdminBillingPage() {
                     R$ {totalReceivedNet.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} pós-processamento
                     {' − '}
                     R$ {totalMessagingFees.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} de mensageria
-                    {' '}({paidInvoices.length} {paidInvoices.length === 1 ? 'cobrança' : 'cobranças'} × R$ {MESSAGING_FEE_PER_PAYMENT.toFixed(2)})
+                    {' '}({messagingFeeCount} {messagingFeeCount === 1 ? 'cobrança' : 'cobranças'} × R$ {MESSAGING_FEE_PER_PAYMENT.toFixed(2)})
                   </p>
                 </div>
               </div>

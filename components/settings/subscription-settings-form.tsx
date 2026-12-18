@@ -914,10 +914,14 @@ export function SubscriptionSettingsForm() {
                 className="w-full gap-2 bg-[#25D366] hover:bg-[#1DA851] text-white"
                 disabled={!supportWhatsapp?.phone}
                 onClick={() => {
+                  if (!supportWhatsapp?.phone) return
                   const orgName = me?.organizationName ?? 'meu ateliê'
                   const cycleLabel = cycle === 'MONTHLY' ? 'mensal' : 'anual'
                   const text = `Olá! Fiz a transferência Pix de ${fmtPrice(finalPrice)} referente à assinatura ${cycleLabel} do plano Pro para "${orgName}". Segue o comprovante.`
-                  window.open(`https://wa.me/${supportWhatsapp!.phone}?text=${encodeURIComponent(text)}`, '_blank')
+                  // sanitiza pra dígitos — wa.me quebra com formatação
+                  // (espaços, +, parênteses) caso o número seja salvo assim
+                  const digitsOnly = supportWhatsapp.phone.replace(/\D/g, '')
+                  window.open(`https://wa.me/${digitsOnly}?text=${encodeURIComponent(text)}`, '_blank')
                 }}
               >
                 <MessageCircle className="h-4 w-4" />
