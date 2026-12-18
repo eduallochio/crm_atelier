@@ -102,6 +102,18 @@ export async function PUT(
       updateFields.asaasCycle = cycle
       updateFields.subscriptionNextDueDate = format(addCycle(now, 1 + bonusCycles), 'yyyy-MM-dd')
       if (isFirstConfirmedPayment) updateFields.firstPaymentConfirmedAt = now
+    } else {
+      // Downgrade pra Free — limpa os campos de assinatura (status, forma de
+      // pagamento, ciclo, data de renovação). Sem isso, uma org que passou
+      // pelo upgrade manual (ou teve assinatura real cancelada antes de
+      // chegar aqui) ficava com plan: 'free' mas subscriptionStatus: 'active'
+      // sobrando, inflando a contagem de "Orgs Ativas" em /admin/billing.
+      // Não mexe em asaasSubscriptionId — cancelamento de assinatura real no
+      // Asaas é tratado por PUT /api/admin/organizations/[id]/state.
+      updateFields.subscriptionStatus = 'inactive'
+      updateFields.asaasBillingType = null
+      updateFields.asaasCycle = null
+      updateFields.subscriptionNextDueDate = null
     }
 
     await db
