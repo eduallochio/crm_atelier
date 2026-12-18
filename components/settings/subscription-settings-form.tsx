@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import {
   CheckCircle2, Zap, Crown, ArrowUpCircle, ExternalLink,
   Loader2, CreditCard, Calendar, Shield, Tag, X, Check,
-  QrCode, RefreshCw, AlertTriangle,
+  QrCode, RefreshCw, AlertTriangle, MessageCircle, Copy,
 } from 'lucide-react'
 import {
   AlertDialog,
@@ -73,7 +73,15 @@ type CouponResult = {
   error?:          string
 }
 
-type BillingType = 'PIX' | 'CREDIT_CARD'
+type BillingType = 'PIX' | 'CREDIT_CARD' | 'PIX_MANUAL'
+
+// Chave Pix de recebimento direto (CNPJ de Eduardo) — usada só na opção
+// "Pix direto" quando a assinante prefere transferir e enviar o
+// comprovante por WhatsApp em vez de usar o checkout automático (que
+// depende da conta Asaas ter a chave Pix vinculada, o que falha
+// periodicamente — ver admin_error_logs e lib/plan-limits.ts LIFETIME_CNPJS).
+const MANUAL_PIX_CNPJ = '33065719000160'
+const MANUAL_PIX_CNPJ_FORMATTED = '33.065.719/0001-60'
 
 const PLAN_STYLE: Record<string, { icon: React.ElementType; color: string; badge: string }> = {
   free: {
@@ -89,8 +97,9 @@ const PLAN_STYLE: Record<string, { icon: React.ElementType; color: string; badge
 }
 
 const BILLING_OPTIONS: { value: BillingType; label: string; icon: React.ElementType }[] = [
-  { value: 'PIX',         label: 'PIX',              icon: QrCode     },
-  { value: 'CREDIT_CARD', label: 'Cartão de crédito', icon: CreditCard },
+  { value: 'PIX',         label: 'PIX',              icon: QrCode        },
+  { value: 'CREDIT_CARD', label: 'Cartão de crédito', icon: CreditCard    },
+  { value: 'PIX_MANUAL',  label: 'Pix direto',        icon: MessageCircle },
 ]
 
 function fmtPrice(price: number) {
@@ -239,6 +248,31 @@ export function SubscriptionSettingsForm() {
     }
   }, [financialSettings])
 
+  // Nome da organização (pra mensagem do WhatsApp do Pix manual) — mesma
+  // queryKey já usada pela sidebar, reaproveita o cache em vez de refetch
+  const { data: me } = useQuery<{ organizationName?: string }>({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const res = await fetch('/api/me')
+      if (!res.ok) return null
+      return res.json()
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+
+  // Número de WhatsApp de suporte (configurado em /admin/settings) — só
+  // buscado quando a assinante escolhe a opção de Pix manual
+  const { data: supportWhatsapp, isLoading: loadingWhatsapp } = useQuery<{ phone: string | null }>({
+    queryKey: ['support-whatsapp'],
+    queryFn: async () => {
+      const res = await fetch('/api/support-whatsapp')
+      if (!res.ok) return { phone: null }
+      return res.json()
+    },
+    enabled: billingType === 'PIX_MANUAL',
+    staleTime: 10 * 60 * 1000,
+  })
+
   async function saveAutoLaunch(value: boolean) {
     setSavingAutoLaunch(true)
     setAutoLaunch(value)
@@ -371,7 +405,11 @@ export function SubscriptionSettingsForm() {
         }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Erro ao processar pagamento')
+      if (!res.ok) {
+        const error = new Error(data.error ?? 'Erro ao processar pagamento')
+        ;(error as Error & { errorData?: typeof data }).errorData = data
+        throw error
+      }
 
       if (billingType === 'PIX') {
         if (data.pix_qr_code) {
@@ -390,7 +428,18 @@ export function SubscriptionSettingsForm() {
         setShowCheckout(false)
       }
     } catch (err) {
-      toast.error((err as Error).message)
+      const errorData = (err as Error & { errorData?: { error_code?: string } }).errorData
+      if (errorData?.error_code === 'PIX_UNAVAILABLE') {
+        // Conta Asaas com chave Pix temporariamente sem vinculação (ver
+        // admin_error_logs) — troca automática pra cartão em vez de deixar
+        // a cliente desistir da assinatura por um erro de gateway fora do
+        // nosso controle. Formulário de cartão já existe no mesmo toggle.
+        setBillingType('CREDIT_CARD')
+        toast.warning('PIX temporariamente indisponível — pagamento alterado para cartão de crédito.', { duration: 6000 })
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-card-form] input')?.focus())
+      } else {
+        toast.error((err as Error).message)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -827,6 +876,60 @@ export function SubscriptionSettingsForm() {
             </section>
           )}
 
+          {/* Pix manual — transferência direta + comprovante por WhatsApp,
+              liberação em até 24h pelo Eduardo. Não chama /api/checkout/asaas:
+              não há nada pra criar no Asaas, é dinheiro recebido fora do gateway. */}
+          {billingType === 'PIX_MANUAL' && (
+            <section aria-label="Pix direto" className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Transfira o valor abaixo para a chave Pix e envie o comprovante
+                pelo WhatsApp — a liberação do plano Pro é feita manualmente,
+                em até 24h.
+              </p>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Chave Pix (CNPJ)</p>
+                  <p className="text-sm font-semibold text-foreground truncate">{MANUAL_PIX_CNPJ_FORMATTED}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 gap-1.5"
+                  onClick={() => {
+                    navigator.clipboard.writeText(MANUAL_PIX_CNPJ)
+                    toast.success('Chave Pix copiada!')
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Copiar
+                </Button>
+              </div>
+              <div className="rounded-lg border border-border bg-background p-3">
+                <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Valor a transferir</p>
+                <p className="text-lg font-bold text-foreground">{fmtPrice(finalPrice)}{cycle === 'MONTHLY' ? '/mês' : '/ano'}</p>
+              </div>
+              <Button
+                type="button"
+                className="w-full gap-2 bg-[#25D366] hover:bg-[#1DA851] text-white"
+                disabled={!supportWhatsapp?.phone}
+                onClick={() => {
+                  const orgName = me?.organizationName ?? 'meu ateliê'
+                  const cycleLabel = cycle === 'MONTHLY' ? 'mensal' : 'anual'
+                  const text = `Olá! Fiz a transferência Pix de ${fmtPrice(finalPrice)} referente à assinatura ${cycleLabel} do plano Pro para "${orgName}". Segue o comprovante.`
+                  window.open(`https://wa.me/${supportWhatsapp!.phone}?text=${encodeURIComponent(text)}`, '_blank')
+                }}
+              >
+                <MessageCircle className="h-4 w-4" />
+                {supportWhatsapp?.phone
+                  ? 'Já paguei, enviar comprovante'
+                  : loadingWhatsapp
+                    ? 'Carregando...'
+                    : 'WhatsApp de suporte não configurado'}
+              </Button>
+            </section>
+          )}
+
           {/* Cupom de desconto */}
           <div className="space-y-2">
             <Label className="text-sm font-medium flex items-center gap-1.5">
@@ -876,54 +979,60 @@ export function SubscriptionSettingsForm() {
             )}
           </div>
 
-          {/* Resumo do pedido */}
-          <div className="rounded-xl bg-muted/40 p-4 space-y-2 text-sm">
-            <div className="flex justify-between text-muted-foreground">
-              <span>Plano Pro {cycle === 'MONTHLY' ? 'Mensal' : 'Anual'}</span>
-              <span>{fmtPrice(basePrice)}</span>
-            </div>
-            {couponResult?.valid && (couponResult.discount_amount ?? 0) > 0 && (
-              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                <span>Desconto ({couponResult.code})</span>
-                <span>− {fmtPrice(couponResult.discount_amount ?? 0)}</span>
+          {/* Resumo do pedido + botão de submit — Pix manual não passa pelo
+              Asaas, o pagamento acontece fora do sistema e a liberação é
+              manual, então não há nada a "assinar" aqui */}
+          {billingType !== 'PIX_MANUAL' && (
+            <>
+              <div className="rounded-xl bg-muted/40 p-4 space-y-2 text-sm">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Plano Pro {cycle === 'MONTHLY' ? 'Mensal' : 'Anual'}</span>
+                  <span>{fmtPrice(basePrice)}</span>
+                </div>
+                {couponResult?.valid && (couponResult.discount_amount ?? 0) > 0 && (
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                    <span>Desconto ({couponResult.code})</span>
+                    <span>− {fmtPrice(couponResult.discount_amount ?? 0)}</span>
+                  </div>
+                )}
+                {couponResult?.valid && (couponResult.bonus_cycles ?? 0) > 0 && (couponResult.discount_amount ?? 0) === 0 && (
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                    <span>Bônus ({couponResult.code})</span>
+                    <span>+{couponResult.bonus_cycles} {couponResult.bonus_cycles === 1 ? 'mês' : 'meses'}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold text-foreground pt-2 border-t border-border">
+                  <span>Total</span>
+                  <span>
+                    {activeInstallments > 1
+                      ? `${activeInstallments}x de ${fmtPrice(installmentValue)}${activeInstallments > 3 ? ' + juros' : ''}`
+                      : `${fmtPrice(finalPrice)}${cycle === 'MONTHLY' ? '/mês' : '/ano'}`}
+                  </span>
+                </div>
               </div>
-            )}
-            {couponResult?.valid && (couponResult.bonus_cycles ?? 0) > 0 && (couponResult.discount_amount ?? 0) === 0 && (
-              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                <span>Bônus ({couponResult.code})</span>
-                <span>+{couponResult.bonus_cycles} {couponResult.bonus_cycles === 1 ? 'mês' : 'meses'}</span>
-              </div>
-            )}
-            <div className="flex justify-between font-bold text-foreground pt-2 border-t border-border">
-              <span>Total</span>
-              <span>
-                {activeInstallments > 1
-                  ? `${activeInstallments}x de ${fmtPrice(installmentValue)}${activeInstallments > 3 ? ' + juros' : ''}`
-                  : `${fmtPrice(finalPrice)}${cycle === 'MONTHLY' ? '/mês' : '/ano'}`}
-              </span>
-            </div>
-          </div>
 
-          <Button
-            className="w-full gap-2 bg-[#A9532F] hover:bg-[#8A4B2C] text-white h-12 text-base sm:text-sm"
-            onClick={handleCheckout}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CreditCard className="h-4 w-4" />
-            )}
-            {submitting
-              ? 'Processando...'
-              : activeInstallments > 1
-                ? `Assinar — ${activeInstallments}x de ${fmtPrice(installmentValue)}${activeInstallments > 3 ? ' + juros' : ''}`
-                : `Assinar por ${fmtPrice(finalPrice)}${cycle === 'MONTHLY' ? '/mês' : '/ano'}`}
-          </Button>
+              <Button
+                className="w-full gap-2 bg-[#A9532F] hover:bg-[#8A4B2C] text-white h-12 text-base sm:text-sm"
+                onClick={handleCheckout}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <CreditCard className="h-4 w-4" />
+                )}
+                {submitting
+                  ? 'Processando...'
+                  : activeInstallments > 1
+                    ? `Assinar — ${activeInstallments}x de ${fmtPrice(installmentValue)}${activeInstallments > 3 ? ' + juros' : ''}`
+                    : `Assinar por ${fmtPrice(finalPrice)}${cycle === 'MONTHLY' ? '/mês' : '/ano'}`}
+              </Button>
 
-          <p className="text-xs text-center text-muted-foreground">
-            Pagamento processado com segurança pelo Asaas. Cancele quando quiser.
-          </p>
+              <p className="text-xs text-center text-muted-foreground">
+                Pagamento processado com segurança pelo Asaas. Cancele quando quiser.
+              </p>
+            </>
+          )}
 
           </>
           )} {/* fim pixData ? ... : <> ... </> */}

@@ -415,8 +415,19 @@ export async function POST(req: NextRequest) {
     }
     logServerError('[POST /api/checkout/asaas]', error, { billing_type, cycle, plan }, organizationId)
     console.error('[POST /api/checkout/asaas]', error)
-    // Expõe a mensagem do Asaas para facilitar diagnóstico
     const msg = (error as Error).message ?? ''
+    // Falha recorrente da conta Asaas (chave Pix sem vinculação/ativação —
+    // ver admin_error_logs e chamado aberto no suporte deles), não um bug
+    // de código. error_code específico (não parsing de texto da mensagem
+    // amigável) para o frontend trocar automaticamente para cartão em vez
+    // de só mostrar um erro genérico e perder a venda.
+    if (msg.includes('invalid_billingType') && msg.includes('chave Pix')) {
+      return NextResponse.json({
+        error: 'PIX temporariamente indisponível. Tente pagar com cartão de crédito.',
+        error_code: 'PIX_UNAVAILABLE',
+      }, { status: 503 })
+    }
+    // Expõe a mensagem do Asaas para facilitar diagnóstico
     const friendly = msg.includes('Asaas')
       ? `Erro no gateway de pagamento: ${msg.split('→')[1]?.trim() ?? msg}`
       : 'Erro interno ao processar checkout'

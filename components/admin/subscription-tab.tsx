@@ -34,12 +34,29 @@ export function SubscriptionTab({ organization, onRefresh }: SubscriptionTabProp
   const [loadingPlan, setLoadingPlan] = useState(false)
 
   async function changePlan(newPlan: string) {
+    // Upgrade manual pra Pro (ex: pagamento confirmado fora do Asaas — Pix
+    // direto + comprovante por WhatsApp, usado enquanto a chave Pix da
+    // conta Asaas estiver instável, ver admin_error_logs) precisa do ciclo
+    // pra calcular a data de renovação e o bônus de 60 dias corretamente —
+    // ver app/api/admin/organizations/[id]/plan/route.ts
+    let cycle: 'MONTHLY' | 'YEARLY' = 'MONTHLY'
+    if (newPlan === 'pro') {
+      const input = prompt('Ciclo pago por "mensal" ou "anual"?', 'mensal')
+      if (!input) return
+      const normalized = input.trim().toLowerCase()
+      if (normalized !== 'mensal' && normalized !== 'anual') {
+        toast.error('Digite "mensal" ou "anual"')
+        return
+      }
+      cycle = normalized === 'anual' ? 'YEARLY' : 'MONTHLY'
+    }
+
     setLoadingPlan(true)
     try {
       const res = await fetch(`/api/admin/organizations/${organization.id}/plan`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: newPlan }),
+        body: JSON.stringify({ plan: newPlan, cycle }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erro ao alterar plano')
@@ -89,7 +106,12 @@ export function SubscriptionTab({ organization, onRefresh }: SubscriptionTabProp
 
         <div className="flex gap-3 flex-wrap">
           {organization.plan === 'free' && (
-            <Button className="gap-2" disabled={loadingPlan} onClick={() => changePlan('pro')}>
+            <Button
+              className="gap-2"
+              disabled={loadingPlan}
+              onClick={() => changePlan('pro')}
+              title="Ativa o Pro com data de renovação e bônus de 60 dias — use após confirmar um pagamento feito fora do Asaas (ex: Pix direto + comprovante por WhatsApp)"
+            >
               {loadingPlan ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowUpCircle className="w-4 h-4" />}
               Upgrade para Pro
             </Button>
