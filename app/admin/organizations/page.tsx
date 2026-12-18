@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { OrganizationTable } from '@/components/admin/organization-table'
 import { BulkActionsModal } from '@/components/admin/bulk-actions-modal'
+import { BRAZIL_STATES } from '@/lib/brazil-states'
 
 interface Organization {
   id: string
   name: string
   plan: string
+  uf: string | null
   state: 'active' | 'trial' | 'cancelled' | 'suspended'
   created_at: string
   users_count: number
@@ -30,6 +32,7 @@ interface Organization {
 
 export default function OrganizationsPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -37,6 +40,11 @@ export default function OrganizationsPage() {
   const [planFilter, setPlanFilter] = useState<string>('all')
   const [stateFilter, setStateFilter] = useState<string>('all')
   const [usageFilter, setUsageFilter] = useState<string>('all')
+  // Sincronizado com ?uf=SP (vindo do clique no mapa em /admin/analytics)
+  // pelo useEffect abaixo — nome diferente de stateFilter de propósito:
+  // este é a UF geográfica (organizations.state no banco), stateFilter é
+  // o status da assinatura.
+  const [ufFilter, setUfFilter] = useState<string>('all')
   const [selectedOrgs, setSelectedOrgs] = useState<string[]>([])
 
   const fetchOrganizations = useCallback(async () => {
@@ -59,13 +67,22 @@ export default function OrganizationsPage() {
     fetchOrganizations()
   }, [fetchOrganizations])
 
+  // Sincroniza com ?uf= a cada navegação (ex: clicar em outro estado no
+  // mapa de /admin/analytics enquanto já está nesta página) — o useState
+  // inicial só lê a URL na primeira montagem, sem isso o filtro travaria
+  // no primeiro valor.
+  useEffect(() => {
+    setUfFilter(searchParams.get('uf')?.toUpperCase() ?? 'all')
+  }, [searchParams])
+
   // Filtrar organizações
   const filteredOrganizations = organizations.filter((org) => {
     const matchesSearch = org.name.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesPlan = planFilter === 'all' || org.plan === planFilter
     const matchesState = stateFilter === 'all' || org.state === stateFilter
     const matchesUsage = usageFilter === 'all' || org.usage_level === usageFilter
-    return matchesSearch && matchesPlan && matchesState && matchesUsage
+    const matchesUf = ufFilter === 'all' || org.uf === ufFilter
+    return matchesSearch && matchesPlan && matchesState && matchesUsage && matchesUf
   })
 
   const handleSendEmail = async (subject: string, message: string) => {
@@ -140,7 +157,7 @@ export default function OrganizationsPage() {
 
       {/* Filtros e Busca */}
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
           {/* Busca */}
           <div className="md:col-span-2">
             <div className="relative">
@@ -195,6 +212,21 @@ export default function OrganizationsPage() {
               <option value="active">Em uso</option>
               <option value="setup_only">Só cadastro</option>
               <option value="no_activity">Sem atividade</option>
+            </select>
+          </div>
+
+          {/* Filtro por UF (geográfico) — preenchido via clique no mapa de
+              /admin/analytics (?uf=SP) ou manualmente aqui */}
+          <div>
+            <select
+              value={ufFilter}
+              onChange={(e) => setUfFilter(e.target.value)}
+              className="w-full h-10 px-3 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+            >
+              <option value="all">Todos os estados</option>
+              {BRAZIL_STATES.map((s) => (
+                <option key={s.uf} value={s.uf}>{s.name}</option>
+              ))}
             </select>
           </div>
         </div>

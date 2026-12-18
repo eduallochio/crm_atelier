@@ -38,6 +38,7 @@ export async function GET() {
         o.id,
         o.name,
         o.plan,
+        o.state                AS "uf",
         o.subscription_status AS "subscriptionStatus",
         o.created_at          AS "createdAt",
         COUNT(DISTINCT p.id)::int  AS "usersCount",
@@ -94,7 +95,7 @@ export async function GET() {
       LEFT JOIN profiles             p  ON p.organization_id  = o.id
       LEFT JOIN org_clients          c  ON c.organization_id  = o.id
       LEFT JOIN org_service_orders   so ON so.organization_id = o.id
-      GROUP BY o.id, o.name, o.plan, o.subscription_status, o.created_at
+      GROUP BY o.id, o.name, o.plan, o.state, o.subscription_status, o.created_at
       ORDER BY o.created_at DESC
     `)
     const rows: any[] = Array.isArray(rawResult) ? rawResult : (rawResult as any).rows ?? []
@@ -156,6 +157,7 @@ export async function GET() {
         id:                        row.id,
         name:                      row.name,
         plan:                      row.plan,
+        uf:                        row.uf ?? null,
         state:                     (row.subscriptionStatus === 'inactive' ? 'active' : row.subscriptionStatus) ?? 'active',
         created_at:                row.createdAt,
         users_count:               Number(row.usersCount ?? 0),

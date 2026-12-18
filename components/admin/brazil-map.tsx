@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/card'
 import { MapPin } from 'lucide-react'
 // @svg-maps/brazil não expõe um .d.ts resolvível pelo nosso tsconfig —
@@ -25,6 +26,7 @@ const COLOR_SCALE = ['#dbeafe', '#93c5fd', '#60a5fa', '#3b82f6', '#1d4ed8']
 const COLOR_EMPTY = '#e5e7eb' // gray-200
 
 export function BrazilMap({ data, noStateCount }: BrazilMapProps) {
+  const router = useRouter()
   const entries = Object.entries(data)
   const max = entries.length > 0 ? Math.max(...entries.map(([, v]) => v)) : 0
   const hasData = entries.length > 0 && max > 0
@@ -63,9 +65,19 @@ export function BrazilMap({ data, noStateCount }: BrazilMapProps) {
                   fill={colorFor(uf)}
                   stroke="var(--border)"
                   strokeWidth={1}
-                  className="transition-colors hover:opacity-80"
+                  className="cursor-pointer transition-colors hover:opacity-80"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${loc.name}: ${count} organizaç${count === 1 ? 'ão' : 'ões'}`}
+                  onClick={() => router.push(`/admin/organizations?uf=${uf}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      router.push(`/admin/organizations?uf=${uf}`)
+                    }
+                  }}
                 >
-                  <title>{loc.name}: {count} organizaç{count === 1 ? 'ão' : 'ões'}</title>
+                  <title>{loc.name}: {count} organizaç{count === 1 ? 'ão' : 'ões'} (clique para filtrar)</title>
                 </path>
               )
             })}
