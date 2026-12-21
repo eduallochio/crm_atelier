@@ -58,12 +58,39 @@ export async function GET() {
       return NextResponse.json({ plan: org?.plan ?? 'free', next_due_date: null, status: org?.subscriptionStatus ?? 'inactive' })
     }
 
+    // Assinatura pode ter sido cancelada/removida direto no painel do Asaas,
+    // sem passar pelo fluxo de cancelamento do sistema — nesse caso a API
+    // devolve 404 tanto para a subscription quanto para os pagamentos. Isso
+    // não é um erro: a organização continua Pro no nosso banco, só não há
+    // mais nada pra consultar do lado do Asaas.
+    const is404 = (error: unknown) => error instanceof Error && /→ 404/.test(error.message)
+
     const [subscription, payments, planRow] = await Promise.all([
-      getSubscription(org.asaasSubscriptionId),
-      getSubscriptionPayments(org.asaasSubscriptionId),
+      getSubscription(org.asaasSubscriptionId).catch((error) => {
+        if (is404(error)) return null
+        throw error
+      }),
+      getSubscriptionPayments(org.asaasSubscriptionId).catch((error) => {
+        if (is404(error)) return []
+        throw error
+      }),
       db.select({ price: plans.price, priceAnnual: plans.priceAnnual })
         .from(plans).where(eq(plans.slug, org.plan)).limit(1).then(r => r[0] ?? null),
     ])
+
+    if (!subscription) {
+      return NextResponse.json({
+        plan:                      org.plan,
+        status:                    org.subscriptionStatus,
+        next_due_date:             org.subscriptionNextDueDate,
+        cycle:                     org.asaasCycle === 'YEARLY' ? 'YEARLY' : 'MONTHLY',
+        value:                     org.asaasCycle === 'YEARLY'
+          ? parseFloat(planRow?.priceAnnual ?? '0') || parseFloat(planRow?.price ?? '0') * 10
+          : parseFloat(planRow?.price ?? '0'),
+        first_payment_confirmed_at: org.firstPaymentConfirmedAt,
+        in_bonus_window:           false,
+      })
+    }
 
     const cycle = subscription.cycle
     const value = cycle === 'YEARLY'
