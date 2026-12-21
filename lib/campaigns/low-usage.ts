@@ -23,19 +23,20 @@ export async function findLowUsageCandidates(
       plan:                    organizations.plan,
       createdAt:               organizations.createdAt,
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
-      clientes:                sql<number>`(select count(*) from ${orgClients} where ${orgClients.organizationId} = ${organizations.id})`,
-      ordens:                  sql<number>`(select count(*) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${organizations.id})`,
+      // organizations.id precisa vir qualificado ("organizations"."id") em
+      // toda subquery sql`` abaixo — ver comentário detalhado em
+      // lib/campaigns/reengagement.ts (bug do Drizzle renderizando a
+      // referência sem o prefixo da tabela, resolvido de forma inconsistente
+      // dentro do escopo de cada subquery).
+      clientes:                sql<number>`(select count(*) from ${orgClients} where ${orgClients.organizationId} = ${sql.raw('"organizations"."id"')})`,
+      ordens:                  sql<number>`(select count(*) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${sql.raw('"organizations"."id"')})`,
       // org_service_orders não tem createdAt — usa dataAbertura (campo
       // equivalente); dataConclusao também conta como atividade recente
       lastActivityAt:          sql<string | null>`greatest(
-        coalesce((select max(${orgClients.createdAt}) from ${orgClients} where ${orgClients.organizationId} = ${organizations.id}), '1970-01-01'),
-        coalesce((select max(${orgServiceOrders.dataAbertura}) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${organizations.id}), '1970-01-01'),
-        coalesce((select max(${orgServiceOrders.dataConclusao}) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${organizations.id}), '1970-01-01')
+        coalesce((select max(${orgClients.createdAt}) from ${orgClients} where ${orgClients.organizationId} = ${sql.raw('"organizations"."id"')}), '1970-01-01'),
+        coalesce((select max(${orgServiceOrders.dataAbertura}) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${sql.raw('"organizations"."id"')}), '1970-01-01'),
+        coalesce((select max(${orgServiceOrders.dataConclusao}) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${sql.raw('"organizations"."id"')}), '1970-01-01')
       )`,
-      // organizations.id precisa vir qualificado ("organizations"."id") — ver
-      // mesmo comentário em lib/campaigns/reengagement.ts (bug do Drizzle
-      // renderizando a referência sem o prefixo da tabela, resolvido
-      // erroneamente para campaign_sends.id dentro da subquery).
       lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${sql.raw('"organizations"."id"')} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
     })
     .from(organizations)

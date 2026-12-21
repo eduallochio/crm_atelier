@@ -18,13 +18,16 @@ export async function findReengagementCandidates(supabase: SupabaseClient): Prom
       plan:                    organizations.plan,
       createdAt:               organizations.createdAt,
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
-      clientes:                sql<number>`(select count(*) from ${orgClients} where ${orgClients.organizationId} = ${organizations.id})`,
-      ordens:                  sql<number>`(select count(*) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${organizations.id})`,
-      // organizations.id precisa vir qualificado ("organizations"."id") — sem
-      // isso o Drizzle renderiza só "id" dentro da subquery, que o Postgres
-      // resolve erroneamente para campaign_sends.id (mesmo nome de coluna),
-      // fazendo a comparação nunca bater e lastCampaignSentAt ficar sempre
-      // null. Bug confirmado via toSQL() + teste real contra o banco.
+      // organizations.id precisa vir qualificado ("organizations"."id") em
+      // toda subquery sql`` abaixo — sem isso o Drizzle renderiza só "id",
+      // sem prefixo de tabela, e o Postgres resolve essa referência de forma
+      // inconsistente dentro do escopo da subquery (às vezes pra PK da
+      // própria tabela referenciada ali dentro, ex: campaign_sends.id).
+      // Confirmado via toSQL(): sem o qualificador, uma organização com 53
+      // clientes reais aparecia com clientes=0 (candidata errada) e
+      // lastCampaignSentAt sempre null pra todo mundo.
+      clientes:                sql<number>`(select count(*) from ${orgClients} where ${orgClients.organizationId} = ${sql.raw('"organizations"."id"')})`,
+      ordens:                  sql<number>`(select count(*) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${sql.raw('"organizations"."id"')})`,
       lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${sql.raw('"organizations"."id"')} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
     })
     .from(organizations)
