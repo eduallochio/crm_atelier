@@ -26,7 +26,11 @@ export async function findBonusEndingCandidates(
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
       subscriptionNextDueDate: organizations.subscriptionNextDueDate,
       subscriptionStatus:      organizations.subscriptionStatus,
-      lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${organizations.id} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
+      // organizations.id precisa vir qualificado ("organizations"."id") — ver
+      // mesmo comentário em lib/campaigns/reengagement.ts (bug do Drizzle
+      // renderizando a referência sem o prefixo da tabela, resolvido
+      // erroneamente para campaign_sends.id dentro da subquery).
+      lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${sql.raw('"organizations"."id"')} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
     })
     .from(organizations)
     .where(isNotNull(organizations.firstPaymentConfirmedAt))

@@ -21,7 +21,11 @@ export async function findProductNewsCandidates(supabase: SupabaseClient): Promi
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
       clientes:                sql<number>`(select count(*) from ${orgClients} where ${orgClients.organizationId} = ${organizations.id})`,
       ordens:                  sql<number>`(select count(*) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${organizations.id})`,
-      lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${organizations.id} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
+      // organizations.id precisa vir qualificado ("organizations"."id") — ver
+      // mesmo comentário em lib/campaigns/reengagement.ts (bug do Drizzle
+      // renderizando a referência sem o prefixo da tabela, resolvido
+      // erroneamente para campaign_sends.id dentro da subquery).
+      lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${sql.raw('"organizations"."id"')} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
     })
     .from(organizations)
 

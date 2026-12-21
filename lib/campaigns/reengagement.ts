@@ -20,7 +20,12 @@ export async function findReengagementCandidates(supabase: SupabaseClient): Prom
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
       clientes:                sql<number>`(select count(*) from ${orgClients} where ${orgClients.organizationId} = ${organizations.id})`,
       ordens:                  sql<number>`(select count(*) from ${orgServiceOrders} where ${orgServiceOrders.organizationId} = ${organizations.id})`,
-      lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${organizations.id} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
+      // organizations.id precisa vir qualificado ("organizations"."id") — sem
+      // isso o Drizzle renderiza só "id" dentro da subquery, que o Postgres
+      // resolve erroneamente para campaign_sends.id (mesmo nome de coluna),
+      // fazendo a comparação nunca bater e lastCampaignSentAt ficar sempre
+      // null. Bug confirmado via toSQL() + teste real contra o banco.
+      lastCampaignSentAt:      sql<string | null>`(select max(${campaignSends.sentAt}) from ${campaignSends} where ${campaignSends.organizationId} = ${sql.raw('"organizations"."id"')} and ${campaignSends.campaign} = ${CAMPAIGN_KEY})`,
     })
     .from(organizations)
 
