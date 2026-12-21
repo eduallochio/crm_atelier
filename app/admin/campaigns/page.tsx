@@ -252,6 +252,18 @@ export default function AdminCampaignsPage() {
   const clickRate = lastRun && lastRun.sent_count > 0 ? Math.round((lastRun.clicked_count / lastRun.sent_count) * 100) : null
   const hasAnyTrackingData = runs.some((r) => r.opened_count > 0 || r.clicked_count > 0)
 
+  // Atalho "Nunca receberam" — combinação mais comum ao abrir a tela (achar
+  // quem ainda não recebeu nenhum email desta campanha), senão escondida
+  // entre os selects de filtro junto com paidFilter/ageFilter. Calculado
+  // sobre todas as candidatas, não "filtered", pra não esconder o atalho
+  // quando outro filtro (busca, idade) já reduziu a lista visível.
+  const neverSentCandidatesCount = candidates.filter((c) => c.is_candidate && !c.last_campaign_sent_at).length
+  const isNeverSentShortcutActive = activityFilter === 'candidate' && sentFilter === 'never'
+  const applyNeverSentShortcut = () => {
+    setActivityFilter('candidate')
+    setSentFilter('never')
+  }
+
   const handleSend = async () => {
     if (selectedVisible.length === 0) return
     setConfirmOpen(false)
@@ -422,6 +434,23 @@ export default function AdminCampaignsPage() {
           )}
         </div>
       ) : null}
+
+      {!isProductNews && neverSentCandidatesCount > 0 && (
+        <button
+          type="button"
+          onClick={applyNeverSentShortcut}
+          className={cn(
+            'flex items-center gap-2 w-fit px-4 py-2.5 rounded-lg border text-sm font-medium transition-colors',
+            isNeverSentShortcutActive
+              ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/40 dark:text-indigo-300'
+              : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:border-indigo-300 dark:hover:border-indigo-700'
+          )}
+        >
+          <Mail className="w-4 h-4" aria-hidden="true" />
+          Nunca receberam esta campanha
+          <Badge variant="secondary" className="ml-1">{neverSentCandidatesCount}</Badge>
+        </button>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-3">
         <div className="relative sm:col-span-2 lg:flex-1 lg:min-w-[240px]">
