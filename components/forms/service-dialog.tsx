@@ -105,6 +105,7 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
       preco: '',
       categoria: '',
       tempo_estimado: '',
+      horas_trabalho: undefined,
       materiais_produtos: [],
       observacoes_tecnicas: '',
       nivel_dificuldade: '',
@@ -138,6 +139,7 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
           preco: Number(service.preco).toFixed(2).replace('.', ','),
           categoria: service.categoria || '',
           tempo_estimado: service.tempo_estimado || '',
+          horas_trabalho: service.horas_trabalho ?? undefined,
           materiais_produtos: parsed,
           observacoes_tecnicas: service.observacoes_tecnicas || '',
           nivel_dificuldade: (service.nivel_dificuldade || '') as '' | 'facil' | 'medio' | 'dificil',
@@ -152,6 +154,7 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
           preco: '',
           categoria: '',
           tempo_estimado: '',
+          horas_trabalho: undefined,
           materiais_produtos: [],
           observacoes_tecnicas: '',
           nivel_dificuldade: '',
@@ -350,13 +353,24 @@ export function ServiceDialog({ open, onOpenChange, service }: ServiceDialogProp
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="tempo_estimado">Tempo Estimado</Label>
+              <Label htmlFor="horas_trabalho">Horas de trabalho</Label>
               <Input
-                id="tempo_estimado"
-                placeholder="Ex: 2 horas"
-                {...register('tempo_estimado')}
+                id="horas_trabalho"
+                inputMode="decimal"
+                placeholder="Ex: 1,5"
+                {...register('horas_trabalho', {
+                  // valueAsNumber sozinho transforma campo vazio em NaN (não
+                  // undefined), que passaria pela validação Zod como número
+                  // inválido e seria enviado ao backend como "NaN"
+                  setValueAs: (v) => (v === '' || v == null ? undefined : Number(String(v).replace(',', '.'))),
+                })}
                 disabled={isLoading}
               />
+              {service?.tempo_estimado && service?.horas_trabalho == null && (
+                <p className="text-xs text-muted-foreground">
+                  Tempo cadastrado anteriormente: {service.tempo_estimado} (texto livre, mantido só como referência)
+                </p>
+              )}
             </div>
           </div>
 

@@ -16,6 +16,7 @@ export const serviceSchema = z.object({
   preco: z.string().min(1, 'Preço é obrigatório'),
   categoria: z.string().optional(),
   tempo_estimado: z.string().optional(),
+  horas_trabalho: z.number().min(0).optional().nullable(),
   materiais_produtos: z.array(serviceMaterialSchema).optional(),
   observacoes_tecnicas: z.string().optional(),
   nivel_dificuldade: z.enum(['facil', 'medio', 'dificil', '']).optional(),
@@ -34,6 +35,7 @@ export interface Service {
   preco: number
   categoria: string | null
   tempo_estimado: string | null
+  horas_trabalho: number | null
   materiais: string | null
   custo_materiais: number | null
   materiais_json: string | null

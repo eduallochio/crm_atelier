@@ -7,6 +7,12 @@ import { logServerError } from '@/lib/log-error'
 
 type OrgService = typeof orgServices.$inferSelect
 
+/** NaN/Infinity nunca devem virar string de coluna numeric — vira texto inválido no banco */
+function sanitizeHorasTrabalho(value: unknown): string | null {
+  const n = Number(value)
+  return value != null && Number.isFinite(n) ? String(n) : null
+}
+
 function mapService(s: OrgService) {
   return {
     id:                   s.id,
@@ -16,6 +22,7 @@ function mapService(s: OrgService) {
     preco:                Number(s.preco ?? 0),
     categoria:            s.categoria,
     tempo_estimado:       s.tempoEstimado,
+    horas_trabalho:       s.horasTrabalho != null ? Number(s.horasTrabalho) : null,
     tempo_minimo:         s.tempoMinimo,
     tempo_maximo:         s.tempoMaximo,
     observacoes_tecnicas: s.observacoesTecnicas,
@@ -57,6 +64,7 @@ export async function PUT(
         preco:               String(preco),
         categoria:           body.categoria || null,
         tempoEstimado:       body.tempo_estimado || null,
+        horasTrabalho:       sanitizeHorasTrabalho(body.horas_trabalho),
         custoMateriais:      custoMateriais,
         materiais:           materiaisJson,
         materiaisJson:       materiais_produtos.length > 0 ? materiais_produtos : null,

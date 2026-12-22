@@ -156,6 +156,12 @@ export const orgServices = pgTable('org_services', {
   preco:                numeric('preco', { precision: 10, scale: 2 }).notNull().default('0'),
   categoria:            text('categoria'),
   tempoEstimado:        text('tempo_estimado'),
+  // Horas de trabalho numéricas — substitui tempoEstimado (texto livre)
+  // como campo principal do formulário a partir de agora. tempoEstimado
+  // continua existindo só para exibir serviços cadastrados antes dessa
+  // mudança (nunca migrado automaticamente — texto livre inconsistente
+  // demais pra converter com segurança: "1 hora", "30 minutos", "2", "15"...)
+  horasTrabalho:        numeric('horas_trabalho', { precision: 6, scale: 2 }),
   materiais:            text('materiais'),
   materiaisJson:        jsonb('materiais_json'),
   custoMateriais:       numeric('custo_materiais', { precision: 10, scale: 2 }),

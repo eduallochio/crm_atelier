@@ -21,9 +21,10 @@ import { usePlanUsage } from '@/hooks/use-plan-usage'
 import { UpgradePrompt } from '@/components/upgrade-prompt'
 import { useFinancialSettings } from '@/hooks/use-settings'
 import { useServices, useUpdateService } from '@/hooks/use-services'
-import { useProducts } from '@/hooks/use-inventory'
+import { useProducts, type Product } from '@/hooks/use-inventory'
 import { calcularPrecoSugerido, calcularRateioCustoFixo, type PricingMode } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
+import type { Service } from '@/lib/validations/service'
 
 const fmt = (n: number) => `R$ ${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
@@ -51,6 +52,42 @@ interface Cenario {
   modo: PricingMode
   margem: string
   multiplicador: string
+}
+
+interface MaterialResolvido {
+  nome: string
+  quantidade: number
+  unidade: string
+  precoCusto: number
+}
+
+// O custo salvo no serviço (custo_materiais) é um snapshot do preço de custo
+// no momento em que o serviço foi editado pela última vez — se o produto
+// teve o preço de custo atualizado depois, esse valor fica desatualizado.
+// Recalcula a partir do preço de custo ATUAL de cada produto cadastrado
+// vinculado, e só cai pro snapshot salvo (por item, ou no total) quando o
+// serviço não tem produtos vinculados ou um produto vinculado foi excluído
+// do estoque.
+function resolverCustoMateriais(
+  servico: Service,
+  products: Product[]
+): { total: number; itens: MaterialResolvido[] } {
+  const materiaisProdutos = servico.materiais_produtos ?? []
+  if (materiaisProdutos.length === 0) {
+    return { total: servico.custo_materiais ?? 0, itens: [] }
+  }
+  const itens = materiaisProdutos.map((m) => {
+    const produtoAtual = m.product_id ? products.find((p) => p.id === m.product_id) : null
+    const precoCusto = Number(produtoAtual?.preco_custo ?? m.preco_custo ?? 0) || 0
+    return {
+      nome: m.produto_nome,
+      quantidade: Number(m.quantidade) || 0,
+      unidade: m.unidade,
+      precoCusto,
+    }
+  })
+  const total = itens.reduce((acc, m) => acc + m.precoCusto * m.quantidade, 0)
+  return { total, itens }
 }
 
 function novoCenario(nome: string, base?: Partial<Cenario>): Cenario {
@@ -130,24 +167,23 @@ export default function PrecificacaoPage() {
     const servico = services.find((s) => s.id === id)
     if (!servico) return
 
-    // O custo salvo no serviço (custo_materiais) é um snapshot do preço de
-    // custo no momento em que o serviço foi editado pela última vez — se o
-    // produto teve o preço de custo atualizado depois, esse valor fica
-    // desatualizado. Recalcula a partir do preço de custo ATUAL de cada
-    // produto cadastrado vinculado, e só cai pro snapshot salvo quando não
-    // há produtos vinculados (serviço com custo digitado manualmente) ou
-    // quando um produto vinculado foi excluído do estoque.
-    const materiaisProdutos = servico.materiais_produtos ?? []
-    const custoAtual = materiaisProdutos.length > 0
-      ? materiaisProdutos.reduce((acc, m) => {
-          const produtoAtual = m.product_id ? products.find((p) => p.id === m.product_id) : null
-          const precoCusto = Number(produtoAtual?.preco_custo ?? m.preco_custo ?? 0) || 0
-          return acc + precoCusto * (Number(m.quantidade) || 0)
-        }, 0)
-      : (servico.custo_materiais ?? 0)
+    const { total: custoAtual } = resolverCustoMateriais(servico, products)
 
-    atualizarAtivo({ custoMaterial: custoAtual.toFixed(2) })
+    atualizarAtivo({
+      custoMaterial: custoAtual.toFixed(2),
+      // Só sobrescreve quando o serviço já tem horas cadastradas — serviços
+      // sem esse dado (cadastrados antes do campo existir, ou com só o
+      // antigo "tempo estimado" em texto livre) deixam o campo como está
+      ...(servico.horas_trabalho != null ? { horas: String(servico.horas_trabalho) } : {}),
+    })
   }
+
+  const materiaisDetalhados = useMemo(() => {
+    if (!selectedServiceId) return []
+    const servico = services.find((s) => s.id === selectedServiceId)
+    if (!servico) return []
+    return resolverCustoMateriais(servico, products).itens
+  }, [selectedServiceId, services, products])
 
   const adicionarCenario = () => {
     const c = novoCenario(`Cenário ${cenarios.length + 1}`, ativo)
@@ -331,6 +367,16 @@ export default function PrecificacaoPage() {
               <Label htmlFor="custo-material">Custo do material (R$)</Label>
               <Input id="custo-material" inputMode="decimal" placeholder="0,00" value={ativo.custoMaterial}
                 onChange={(e) => atualizarAtivo({ custoMaterial: e.target.value })} />
+              {materiaisDetalhados.length > 0 && (
+                <div className="space-y-0.5 pt-1">
+                  {materiaisDetalhados.map((m, i) => (
+                    <div key={`${m.nome}-${i}`} className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="truncate">{m.nome} ({m.quantidade}{m.unidade})</span>
+                      <span className="shrink-0 tabular-nums">{fmt(m.precoCusto * m.quantidade)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="horas">Horas de trabalho</Label>

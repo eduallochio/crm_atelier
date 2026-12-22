@@ -24,6 +24,13 @@ interface ServicesTableProps {
   onDuplicate: (service: Service) => void
 }
 
+function tempoLabelOf(service: Service): string | null {
+  if (service.horas_trabalho != null) {
+    return `${service.horas_trabalho % 1 === 0 ? service.horas_trabalho : service.horas_trabalho.toFixed(1)}h`
+  }
+  return service.tempo_estimado
+}
+
 export function ServicesTable({ services, onEdit, onDuplicate }: ServicesTableProps) {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [historyService, setHistoryService] = useState<Service | null>(null)
@@ -76,10 +83,10 @@ export function ServicesTable({ services, onEdit, onDuplicate }: ServicesTablePr
                   <span className="flex items-center text-base font-semibold text-green-600 dark:text-green-400">
                     R$ {Number(service.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </span>
-                  {service.tempo_estimado && (
+                  {tempoLabelOf(service) && (
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Clock className="h-3 w-3" />
-                      {service.tempo_estimado}
+                      {tempoLabelOf(service)}
                     </span>
                   )}
                 </div>
@@ -166,13 +173,13 @@ export function ServicesTable({ services, onEdit, onDuplicate }: ServicesTablePr
                           {service.categoria}
                         </div>
                       )}
-                      {service.tempo_estimado && (
+                      {tempoLabelOf(service) && (
                         <div className="flex items-center text-sm text-foreground">
                           <Clock className="h-3 w-3 mr-2 text-muted-foreground" />
-                          {service.tempo_estimado}
+                          {tempoLabelOf(service)}
                         </div>
                       )}
-                      {!service.categoria && !service.tempo_estimado && (
+                      {!service.categoria && !tempoLabelOf(service) && (
                         <span className="text-sm text-muted-foreground">-</span>
                       )}
                     </div>

@@ -64,6 +64,9 @@ export function ServiceDetail({ service, onEdit, onDuplicate, onDeleted, onBack 
   const faixa = service.tempo_minimo || service.tempo_maximo
     ? [service.tempo_minimo, service.tempo_maximo].filter(Boolean).join(' a ')
     : null
+  const tempoLabel = service.horas_trabalho != null
+    ? `${service.horas_trabalho % 1 === 0 ? service.horas_trabalho : service.horas_trabalho.toFixed(1)}h`
+    : service.tempo_estimado
 
   const handleDelete = async () => {
     await deleteService.mutateAsync(service.id)
@@ -170,10 +173,10 @@ export function ServiceDetail({ service, onEdit, onDuplicate, onDeleted, onBack 
         </div>
         <div className={box}>
           <h3 className={boxTitle}>Tempo</h3>
-          {service.tempo_estimado || faixa ? (
+          {tempoLabel || faixa ? (
             <div className="space-y-1 text-sm">
-              {service.tempo_estimado && (
-                <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />{service.tempo_estimado}</p>
+              {tempoLabel && (
+                <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />{tempoLabel}</p>
               )}
               {faixa && <p className={`${muted} text-[13px]`}>Varia de {faixa}</p>}
             </div>

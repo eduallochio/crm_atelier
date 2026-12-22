@@ -66,7 +66,10 @@ export function ServicesCards({ services, onEdit, onDuplicate }: ServicesCardsPr
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {services.map((service) => {
           const usage = getServiceUsage(service.id)
-          
+          const tempoLabel = service.horas_trabalho != null
+            ? `${service.horas_trabalho % 1 === 0 ? service.horas_trabalho : service.horas_trabalho.toFixed(1)}h`
+            : service.tempo_estimado
+
           return (
             <div
               key={service.id}
@@ -128,12 +131,12 @@ export function ServicesCards({ services, onEdit, onDuplicate }: ServicesCardsPr
                   </div>
                 </div>
                 
-                {service.tempo_estimado && (
+                {tempoLabel && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Tempo:</span>
                     <div className="flex items-center text-sm text-foreground">
                       <Clock className="h-3 w-3 mr-1" />
-                      {service.tempo_estimado}
+                      {tempoLabel}
                     </div>
                   </div>
                 )}

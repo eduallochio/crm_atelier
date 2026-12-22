@@ -345,6 +345,7 @@ export default function AjudaPage() {
                 'Em “Materiais e custo”, escolha o produto, informe a quantidade e adicione.',
                 'O custo e a margem são calculados na hora. Esses materiais são debitados do estoque automaticamente ao concluir qualquer ordem com esse serviço — não é preciso escolher materiais na ordem.',
               ]} />
+              <Note>O campo “Horas de trabalho” aceita um número (ex.: 1,5 para 1h30) e alimenta diretamente a calculadora de Precificação. Serviços cadastrados antes dessa mudança continuam mostrando o tempo estimado em texto (ex.: “1 hora”) até você preencher o novo campo.</Note>
             </section>
 
             {/* 4.1 Precificação */}
@@ -358,7 +359,7 @@ export default function AjudaPage() {
                 <><strong>Manual</strong>: sem sugestão automática — o sistema só mostra o custo total dos materiais e da mão de obra, e você decide o preço sozinha.</>,
               ]} />
               <Steps items={[
-                'Informe o custo do material (puxado automaticamente dos materiais vinculados ao serviço, se o controle de estoque estiver ligado) e quantas horas de trabalho o serviço leva.',
+                'Informe o custo do material (puxado automaticamente dos materiais vinculados ao serviço, se o controle de estoque estiver ligado — a lista mostra o custo de cada material separadamente) e quantas horas de trabalho o serviço leva (também puxado do serviço, se o campo “Horas de trabalho” estiver preenchido no cadastro).',
                 'Informe o valor da sua hora — você pode deixar um valor padrão salvo em Configurações → Financeiro, pra não digitar toda vez.',
                 'Escolha um dos três jeitos de calcular e veja o preço sugerido. Na ficha do serviço, clique em “Usar” para preencher o campo Preço com esse valor.',
               ]} />
