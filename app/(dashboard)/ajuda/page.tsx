@@ -350,7 +350,7 @@ export default function AjudaPage() {
             {/* 4.1 Precificação */}
             <section className="page-break">
               <SectionHeader icon={Calculator} n="4.1" title="Precificação" />
-              <P>Disponível no plano Pro. Ajuda a decidir quanto cobrar por um serviço, a partir do custo dos materiais, do tempo de trabalho e da margem de lucro que você quiser. Existem dois jeitos de usar: dentro da ficha de um serviço (editando ou criando um) e num simulador avulso, em <strong>Precificação</strong> no menu lateral, pra testar um valor sem precisar cadastrar nada — nele dá pra escolher um serviço já cadastrado só para puxar o custo de material dele, e simular livremente a partir daí.</P>
+              <P>Disponível no plano Pro. Ajuda a decidir quanto cobrar por um serviço, a partir do custo dos materiais, do tempo de trabalho e da margem de lucro que você quiser. Existem dois jeitos de usar: dentro da ficha de um serviço (editando ou criando um) e num simulador avulso, em <strong>Precificação</strong> no menu lateral, pra testar um valor sem precisar cadastrar nada — nele dá pra buscar (com um campo de pesquisa) um serviço já cadastrado só para puxar o custo de material dele, sempre pelo preço de custo <strong>atual</strong> dos produtos vinculados (não um valor antigo), e simular livremente a partir daí.</P>
               <H3>Os três jeitos de calcular</H3>
               <List items={[
                 <><strong>Margem sobre o preço de venda</strong>: você diz quanto por cento do preço final deve ser lucro (ex.: 50%) e o sistema calcula o preço que garante essa margem.</>,

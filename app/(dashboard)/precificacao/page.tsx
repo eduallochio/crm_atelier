@@ -1,17 +1,27 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Calculator, AlertTriangle, Save, Plus, HelpCircle } from 'lucide-react'
+import { Calculator, AlertTriangle, Save, Plus, HelpCircle, Check, ChevronsUpDown } from 'lucide-react'
 import { Header } from '@/components/layouts/header'
 import { HelpSectionLink } from '@/components/layouts/help-section-link'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { usePlanUsage } from '@/hooks/use-plan-usage'
 import { UpgradePrompt } from '@/components/upgrade-prompt'
 import { useFinancialSettings } from '@/hooks/use-settings'
 import { useServices, useUpdateService } from '@/hooks/use-services'
+import { useProducts } from '@/hooks/use-inventory'
 import { calcularPrecoSugerido, calcularRateioCustoFixo, type PricingMode } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 
@@ -61,12 +71,15 @@ export default function PrecificacaoPage() {
   const { data: planData, isLoading: planLoading } = usePlanUsage()
   const { data: financialSettings } = useFinancialSettings()
   const { data: services = [] } = useServices()
+  const { data: products = [] } = useProducts()
   const updateService = useUpdateService()
 
   const [selectedServiceId, setSelectedServiceId] = useState('')
   const [cenarios, setCenarios] = useState<Cenario[]>([novoCenario('Cenário 1')])
   const [activeCenarioId, setActiveCenarioId] = useState(cenarios[0].id)
   const [incluirCustoFixo, setIncluirCustoFixo] = useState(true)
+  const [openServiceCombo, setOpenServiceCombo] = useState(false)
+  const [serviceSearchValue, setServiceSearchValue] = useState('')
 
   const isFree = planData?.plan === 'free'
   const activeIndex = cenarios.findIndex((c) => c.id === activeCenarioId)
@@ -116,7 +129,24 @@ export default function PrecificacaoPage() {
     if (!id) return
     const servico = services.find((s) => s.id === id)
     if (!servico) return
-    atualizarAtivo({ custoMaterial: servico.custo_materiais != null ? String(servico.custo_materiais) : '0' })
+
+    // O custo salvo no serviço (custo_materiais) é um snapshot do preço de
+    // custo no momento em que o serviço foi editado pela última vez — se o
+    // produto teve o preço de custo atualizado depois, esse valor fica
+    // desatualizado. Recalcula a partir do preço de custo ATUAL de cada
+    // produto cadastrado vinculado, e só cai pro snapshot salvo quando não
+    // há produtos vinculados (serviço com custo digitado manualmente) ou
+    // quando um produto vinculado foi excluído do estoque.
+    const materiaisProdutos = servico.materiais_produtos ?? []
+    const custoAtual = materiaisProdutos.length > 0
+      ? materiaisProdutos.reduce((acc, m) => {
+          const produtoAtual = m.product_id ? products.find((p) => p.id === m.product_id) : null
+          const precoCusto = Number(produtoAtual?.preco_custo ?? m.preco_custo ?? 0) || 0
+          return acc + precoCusto * (Number(m.quantidade) || 0)
+        }, 0)
+      : (servico.custo_materiais ?? 0)
+
+    atualizarAtivo({ custoMaterial: custoAtual.toFixed(2) })
   }
 
   const adicionarCenario = () => {
@@ -218,20 +248,77 @@ export default function PrecificacaoPage() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Partir de um serviço já cadastrado (opcional)</h2>
           <div className="space-y-2">
             <Label htmlFor="servico-base">Serviço</Label>
-            <select
-              id="servico-base"
-              value={selectedServiceId}
-              onChange={(e) => aplicarServico(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
-              <option value="">Nenhum — preencher manualmente</option>
-              {services.map((s) => (
-                <option key={s.id} value={s.id}>{s.nome}</option>
-              ))}
-            </select>
+            <Popover open={openServiceCombo} onOpenChange={setOpenServiceCombo}>
+              <PopoverTrigger asChild>
+                <Button
+                  id="servico-base"
+                  type="button"
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={openServiceCombo}
+                  className="w-full justify-between font-normal"
+                >
+                  {selectedServiceId
+                    ? services.find((s) => s.id === selectedServiceId)?.nome ?? 'Nenhum — preencher manualmente'
+                    : 'Nenhum — preencher manualmente'}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    placeholder="Buscar serviço..."
+                    value={serviceSearchValue}
+                    onValueChange={setServiceSearchValue}
+                  />
+                  <CommandList>
+                    <CommandEmpty>Nenhum serviço encontrado.</CommandEmpty>
+                    <CommandGroup>
+                      <CommandItem
+                        value=""
+                        onSelect={() => {
+                          aplicarServico('')
+                          setOpenServiceCombo(false)
+                          setServiceSearchValue('')
+                        }}
+                      >
+                        <Check className={cn('mr-2 h-4 w-4', !selectedServiceId ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
+                        Nenhum — preencher manualmente
+                      </CommandItem>
+                      {services
+                        .filter((s) =>
+                          serviceSearchValue === '' ||
+                          s.nome.toLowerCase().includes(serviceSearchValue.toLowerCase()) ||
+                          s.categoria?.toLowerCase().includes(serviceSearchValue.toLowerCase())
+                        )
+                        .map((s) => (
+                          <CommandItem
+                            key={s.id}
+                            value={s.id}
+                            onSelect={() => {
+                              aplicarServico(s.id)
+                              setOpenServiceCombo(false)
+                              setServiceSearchValue('')
+                            }}
+                          >
+                            <Check className={cn('mr-2 h-4 w-4', selectedServiceId === s.id ? 'opacity-100' : 'opacity-0')} aria-hidden="true" />
+                            <div className="flex flex-col">
+                              <span>{s.nome}</span>
+                              <span className="text-xs text-muted-foreground">
+                                R$ {Number(s.preco).toFixed(2)}
+                                {s.categoria && ` • ${s.categoria}`}
+                              </span>
+                            </div>
+                          </CommandItem>
+                        ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
             {selectedServiceId && (
               <p className="text-xs text-muted-foreground">
-                Custo de material preenchido a partir dos materiais vinculados a este serviço. Horas e valor-hora continuam livres para ajustar.
+                Custo de material preenchido a partir do preço de custo atual dos produtos vinculados a este serviço. Horas e valor-hora continuam livres para ajustar.
               </p>
             )}
           </div>
