@@ -22,6 +22,7 @@ export const HELP_SECTIONS = {
   estoque:      '7',
   fornecedores: '7.1',
   relatorios:   '8',
+  precificacao: '4.1',
   configuracoes: '10',
 } as const
 

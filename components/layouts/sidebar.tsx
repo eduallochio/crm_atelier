@@ -43,6 +43,7 @@ import {
   ArrowLeftRight,
   LucideIcon,
   CalendarDays,
+  Calculator,
 } from 'lucide-react'
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -119,6 +120,7 @@ const navigation: NavigationSection[] = [
         ],
       },
       { name: 'Relatórios', href: '/relatorios', icon: BarChart3, tourId: 'nav-relatorios', permission: 'relatorios' },
+      { name: 'Precificação', href: '/precificacao', icon: Calculator, tourId: 'nav-precificacao', permission: 'servicos' },
     ],
   },
   {

@@ -42,6 +42,12 @@ export const financialSettingsSchema = z.object({
   pix_key: z.string().optional(),
   show_pix_key_on_order: z.boolean().optional(),
   billing_cycle_start_day: z.number().int().min(1).max(28).optional(),
+  valor_hora_padrao: z.number().min(0).optional().nullable(),
+  pricing_modo_padrao: z.enum(['markup_sobre_venda', 'multiplicador', 'manual']).optional().nullable(),
+  pricing_margem_padrao: z.number().min(0).max(99).optional().nullable(),
+  pricing_multiplicador_padrao: z.number().min(0).optional().nullable(),
+  custo_fixo_mensal: z.number().min(0).optional().nullable(),
+  servicos_esperados_mes: z.number().int().min(0).optional().nullable(),
 })
 
 export const notificationSettingsSchema = z.object({

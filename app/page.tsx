@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   Check, X, FileText, Wallet, Users, Scissors,
   BarChart3, ArrowRight,
-  Bell, Shield, MessageCircle, Printer, Package, TrendingUp, Download, FileSignature,
+  Bell, Shield, MessageCircle, Printer, Package, TrendingUp, Download, FileSignature, Calculator,
 } from 'lucide-react'
 import Image from 'next/image'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -121,6 +121,7 @@ const FEATURES = [
   { Icon: TrendingUp, title: 'Relatórios de desempenho', desc: 'Lucro por serviço, ranking de clientes, faturamento por período e receita por categoria. Exportação em PDF e Excel.' },
   { Icon: Download, title: 'Exportação completa dos dados', desc: 'Baixe num clique um Excel com todos os dados do seu ateliê: clientes, serviços, ordens, financeiro, estoque e caixa.' },
   { Icon: FileSignature, title: 'Contrato formal em PDF', desc: 'Gere um contrato com itens, sinal e saldo em destaque e campos de assinatura — ative quando quiser, em qualquer plano.' },
+  { Icon: Calculator, title: 'Calculadora de precificação', desc: 'Calcule o preço ideal de cada serviço a partir do custo dos materiais, tempo de trabalho e a margem que você quiser.' },
   { Icon: Bell, title: 'Alertas inteligentes', desc: 'Ordens atrasadas, contas vencidas e aniversários de clientes — tudo sinalizado no menu lateral em tempo real.' },
   { Icon: Shield, title: 'Dados seguros e isolados', desc: 'Arquitetura multi-tenant: cada ateliê tem seus dados completamente separados. Conformidade total com a LGPD.' },
 ]
@@ -177,6 +178,7 @@ function defaultFaq(plans: PublicPlan[]): Faq[] {
     { question: 'O sistema me ajuda a entender se estou lucrando?', answer: 'Sim. Os Relatórios de Desempenho (plano Pro) mostram o lucro de cada serviço, o ranking dos seus melhores clientes e o faturamento mês a mês, com exportação em PDF e Excel.' },
     { question: 'Consigo exportar meus dados se quiser sair do sistema?', answer: 'Sim. Em Configurações você baixa um único Excel com todos os dados do seu ateliê — clientes, serviços, ordens, financeiro, estoque e caixa — quando quiser, sem precisar pedir para ninguém.' },
     { question: 'Dá para formalizar a encomenda com um contrato?', answer: 'Sim. Você pode ativar o contrato formal em PDF nas configurações — ele mostra os itens, o sinal pago e o saldo a pagar em destaque, uma cláusula de responsabilidade editável e campos de assinatura do ateliê e da cliente.' },
+    { question: 'O sistema ajuda a calcular o preço dos meus serviços?', answer: 'Sim. No plano Pro, você tem uma calculadora de precificação que sugere o preço ideal a partir do custo dos materiais, do tempo de trabalho e da margem de lucro desejada.' },
   )
   const fu = users(free), pu = users(pro)
   if (free && pro && fu && pu) {
@@ -335,6 +337,7 @@ function Landing() {
     url: SITE_URL,
     image: `${SITE_URL}/og-image.png`,
     description: 'Gerencie clientes, ordens de serviço e finanças em um único lugar. Feito especialmente para costureiras e proprietárias de ateliê.',
+    featureList: FEATURES.map((f) => f.title),
     publisher: { '@type': 'Organization', name: 'Meu Atelier', url: SITE_URL, logo: `${SITE_URL}/logo-512.png` },
     offers: plans.map((p) => ({
       '@type': 'Offer',

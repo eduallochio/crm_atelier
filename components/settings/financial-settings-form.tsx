@@ -53,6 +53,10 @@ export function FinancialSettingsForm() {
   const [pixSaving, setPixSaving] = useState(false)
   const [billingCycleStartDay, setBillingCycleStartDay] = useState(1)
   const [cycleSaving, setCycleSaving] = useState(false)
+  const [valorHoraPadrao, setValorHoraPadrao] = useState('')
+  const [custoFixoMensal, setCustoFixoMensal] = useState('')
+  const [servicosEsperadosMes, setServicosEsperadosMes] = useState('')
+  const [pricingSaving, setPricingSaving] = useState(false)
 
   // Sync local state when financial settings load
   useEffect(() => {
@@ -60,6 +64,9 @@ export function FinancialSettingsForm() {
       setPixKey(financialSettings.pix_key || '')
       setShowPixOnOrder(financialSettings.show_pix_key_on_order || false)
       setBillingCycleStartDay(financialSettings.billing_cycle_start_day || 1)
+      setValorHoraPadrao(financialSettings.valor_hora_padrao != null ? String(financialSettings.valor_hora_padrao) : '')
+      setCustoFixoMensal(financialSettings.custo_fixo_mensal != null ? String(financialSettings.custo_fixo_mensal) : '')
+      setServicosEsperadosMes(financialSettings.servicos_esperados_mes != null ? String(financialSettings.servicos_esperados_mes) : '')
     }
   }, [financialSettings])
 
@@ -110,6 +117,41 @@ export function FinancialSettingsForm() {
       toast.error('Erro ao salvar ciclo financeiro')
     } finally {
       setCycleSaving(false)
+    }
+  }
+
+  const handleSavePricing = async () => {
+    if (!financialSettings) return
+    setPricingSaving(true)
+    try {
+      const valor = parseFloat(valorHoraPadrao.replace(',', '.'))
+      await updateFinancialSettings.mutateAsync({
+        organization_id: financialSettings.organization_id,
+        payment_methods: financialSettings.payment_methods,
+        cashier_requires_opening: financialSettings.cashier_requires_opening,
+        cashier_opening_balance_required: financialSettings.cashier_opening_balance_required,
+        late_fee_percentage: financialSettings.late_fee_percentage,
+        interest_rate_per_month: financialSettings.interest_rate_per_month,
+        expense_categories: financialSettings.expense_categories,
+        income_categories: financialSettings.income_categories,
+        pix_key: financialSettings.pix_key,
+        show_pix_key_on_order: financialSettings.show_pix_key_on_order,
+        billing_cycle_start_day: financialSettings.billing_cycle_start_day,
+        valor_hora_padrao: isNaN(valor) ? null : valor,
+        custo_fixo_mensal: (() => {
+          const v = parseFloat(custoFixoMensal.replace(',', '.'))
+          return isNaN(v) ? null : v
+        })(),
+        servicos_esperados_mes: (() => {
+          const v = parseInt(servicosEsperadosMes, 10)
+          return isNaN(v) ? null : v
+        })(),
+      })
+      toast.success('Precificação salva!')
+    } catch {
+      toast.error('Erro ao salvar precificação')
+    } finally {
+      setPricingSaving(false)
     }
   }
 
@@ -364,6 +406,65 @@ export function FinancialSettingsForm() {
           >
             {cycleSaving && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
             Salvar ciclo financeiro
+          </Button>
+        </div>
+      </Card>
+
+      {/* Precificação (Pro) */}
+      <Card className="p-6">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold">Precificação</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Valor da sua hora de trabalho e rateio de custo fixo, usados como padrão na calculadora de preço (em Serviços e em Precificação)
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="valor_hora_padrao">Valor da hora (R$)</Label>
+            <Input
+              id="valor_hora_padrao"
+              inputMode="decimal"
+              placeholder="0,00"
+              className="max-w-[160px]"
+              value={valorHoraPadrao}
+              onChange={(e) => setValorHoraPadrao(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
+            <div className="space-y-2">
+              <Label htmlFor="custo_fixo_mensal">Despesas fixas por mês (R$)</Label>
+              <Input
+                id="custo_fixo_mensal"
+                inputMode="decimal"
+                placeholder="0,00"
+                value={custoFixoMensal}
+                onChange={(e) => setCustoFixoMensal(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="servicos_esperados_mes">Serviços esperados por mês</Label>
+              <Input
+                id="servicos_esperados_mes"
+                inputMode="numeric"
+                placeholder="0"
+                value={servicosEsperadosMes}
+                onChange={(e) => setServicosEsperadosMes(e.target.value.replace(/\D/g, ''))}
+              />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground max-w-md">
+            Aluguel, luz, internet e outras despesas fixas do ateliê, divididas pela quantidade de serviços que você espera fazer no mês. Esse valor é somado ao custo de cada serviço na calculadora, pra garantir que o preço também cubra essas despesas — não só material e mão de obra.
+          </p>
+
+          <Button
+            onClick={handleSavePricing}
+            disabled={pricingSaving}
+            size="sm"
+          >
+            {pricingSaving && <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />}
+            Salvar precificação
           </Button>
         </div>
       </Card>

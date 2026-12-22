@@ -40,7 +40,9 @@ export const metadata: Metadata = {
     "exportar dados do ateliê",
     "backup de dados para ateliê",
     "contrato de prestação de serviço para ateliê",
-    "contrato de costura em PDF"
+    "contrato de costura em PDF",
+    "calculadora de precificação para ateliê",
+    "como precificar costura"
   ],
   authors: [{ name: "Meu Atelier" }],
   creator: "Meu Atelier",

@@ -57,6 +57,15 @@ export interface FinancialSettings {
   // Dia do mês em que o ciclo financeiro da organização começa (1-28).
   // Default 1 = mês calendário normal.
   billing_cycle_start_day: number
+  // Precificação (plano Pro) — valor-hora padrão e último modo/parâmetro
+  // usados na calculadora de preço (ver lib/pricing.ts)
+  valor_hora_padrao?: number | null
+  pricing_modo_padrao?: 'markup_sobre_venda' | 'multiplicador' | 'manual' | null
+  pricing_margem_padrao?: number | null
+  pricing_multiplicador_padrao?: number | null
+  // Rateio de custo fixo (aluguel, luz, internet...) por serviço
+  custo_fixo_mensal?: number | null
+  servicos_esperados_mes?: number | null
   updated_at: string
 }
 
