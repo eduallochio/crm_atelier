@@ -20,6 +20,10 @@ const securityHeaders = [
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://*.supabase.co https://meuateliersistema.com.br",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+      // Preview do contrato (PDF) usa <iframe src="blob:..."> — sem isso o
+      // navegador bloqueia o blob herdando default-src 'self', que não
+      // cobre blob: (só origens http(s) explícitas)
+      "frame-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
