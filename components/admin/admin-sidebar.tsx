@@ -49,6 +49,7 @@ const menuGroups = [
       { label: 'Cupons', icon: Tag, href: '/admin/coupons' },
       { label: 'Leads /promo', icon: Mail, href: '/admin/leads' },
       { label: 'Campanhas', icon: Send, href: '/admin/campaigns' },
+      { label: 'Emails', icon: Mail, href: '/admin/emails' },
     ],
   },
   {

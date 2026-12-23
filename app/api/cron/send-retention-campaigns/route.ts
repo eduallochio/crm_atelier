@@ -72,10 +72,18 @@ export async function GET(request: Request) {
         const [run] = await db.insert(campaignRuns).values({ campaign: type }).returning({ id: campaignRuns.id })
 
         let sent = 0
+        let skipped = 0
         for (const owner of owners) {
           const candidate = candidateById.get(owner.organizationId)
           const email = emailMap[owner.id]
-          if (!email) continue
+          // candidate ausente não deveria acontecer (owners vem de uma
+          // query filtrada por orgIds, que vem de toSend) mas candidateById
+          // é a fonte de verdade que sendEmail() precisa — sem esse guard,
+          // um owner órfão quebraria o loop inteiro em candidate!.organization_id
+          if (!email || !candidate) {
+            skipped++
+            continue
+          }
           try {
             const { id: resendEmailId } = await config.sendEmail({
               to: email,
@@ -94,11 +102,15 @@ export async function GET(request: Request) {
               logServerError(`[cron/send-retention-campaigns] registrar envio (${type})`, err, { organizationId: owner.organizationId })
             }
           } catch (err) {
+            skipped++
             logServerError(`[cron/send-retention-campaigns] enviar email (${type})`, err, { organizationId: owner.organizationId })
           }
         }
+        // orgIds sem nenhum profile is_owner=true (dado inconsistente) nunca
+        // entram no loop acima — contam como skipped também, mesmo padrão já
+        // usado em app/api/admin/campaigns/[type]/route.ts
+        skipped += orgIds.length - owners.length
 
-        const skipped = orgIds.length - sent
         await db.update(campaignRuns).set({ sentCount: sent, skippedCount: skipped }).where(eq(campaignRuns.id, run.id))
         summary[type] = { sent, skipped }
       } catch (err) {

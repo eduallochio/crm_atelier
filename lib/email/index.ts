@@ -52,34 +52,66 @@ async function send(options: {
 
 // ── Templates ────────────────────────────────────────────────────────────────
 
-export async function sendConfirmarEmail(to: string, urlConfirmacao: string) {
-  const html = fill(loadTemplate('01-confirmar-email.html'), {
+export function buildConfirmarEmailHtml(urlConfirmacao: string): string {
+  return fill(loadTemplate('01-confirmar-email.html'), {
     url_confirmacao: urlConfirmacao,
   })
+}
+
+export async function sendConfirmarEmail(to: string, urlConfirmacao: string) {
+  const html = buildConfirmarEmailHtml(urlConfirmacao)
   await send({ to, subject: 'Confirme seu e-mail — Meu Atelier Sistema', html })
 }
 
-export async function sendRedefinirSenha(to: string, urlRedefinicao: string) {
-  const html = fill(loadTemplate('02-redefinir-senha.html'), {
+export function buildRedefinirSenhaHtml(urlRedefinicao: string): string {
+  return fill(loadTemplate('02-redefinir-senha.html'), {
     url_redefinicao: urlRedefinicao,
   })
+}
+
+export async function sendRedefinirSenha(to: string, urlRedefinicao: string) {
+  const html = buildRedefinirSenhaHtml(urlRedefinicao)
   await send({ to, subject: 'Redefinir sua senha — Meu Atelier Sistema', html })
 }
 
-export async function sendTrocarEmail(to: string, emailNovo: string, urlConfirmacao: string) {
-  const html = fill(loadTemplate('03-trocar-email.html'), {
+export function buildTrocarEmailHtml(emailNovo: string, urlConfirmacao: string): string {
+  return fill(loadTemplate('03-trocar-email.html'), {
     email_novo: emailNovo,
     url_confirmacao: urlConfirmacao,
   })
+}
+
+export async function sendTrocarEmail(to: string, emailNovo: string, urlConfirmacao: string) {
+  const html = buildTrocarEmailHtml(emailNovo, urlConfirmacao)
   await send({ to, subject: 'Confirme seu novo e-mail — Meu Atelier Sistema', html })
 }
 
-export async function sendBoasVindas(to: string, nome: string) {
-  const html = fill(loadTemplate('04-boas-vindas.html'), {
+export function buildBoasVindasHtml(nome: string): string {
+  return fill(loadTemplate('04-boas-vindas.html'), {
     nome,
     url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
   })
-  await send({ to, subject: 'Bem-vinda ao Meu Atelier', html })
+}
+
+export async function sendBoasVindas(to: string, nome: string) {
+  const html = buildBoasVindasHtml(nome)
+  return send({ to, subject: 'Bem-vinda ao Meu Atelier', html })
+}
+
+export function buildConviteEquipeHtml(options: {
+  to: string
+  dona: string
+  atelie: string
+  papel: string
+  urlConvite: string
+}): string {
+  return fill(loadTemplate('05-convite-equipe.html'), {
+    dona: options.dona,
+    atelie: options.atelie,
+    email: options.to,
+    papel: options.papel,
+    url_convite: options.urlConvite,
+  })
 }
 
 export async function sendConviteEquipe(options: {
@@ -89,17 +121,28 @@ export async function sendConviteEquipe(options: {
   papel: string
   urlConvite: string
 }) {
-  const html = fill(loadTemplate('05-convite-equipe.html'), {
-    dona: options.dona,
-    atelie: options.atelie,
-    email: options.to,
-    papel: options.papel,
-    url_convite: options.urlConvite,
-  })
+  const html = buildConviteEquipeHtml(options)
   await send({
     to: options.to,
     subject: `${options.dona} convidou você para o ${options.atelie}`,
     html,
+  })
+}
+
+export function buildPagamentoConfirmadoHtml(options: {
+  ciclo: string
+  forma: string
+  data: string
+  proximaRenovacao: string
+  valor: string
+}): string {
+  return fill(loadTemplate('06-pagamento-confirmado.html'), {
+    ciclo: options.ciclo,
+    forma: options.forma,
+    data: options.data,
+    proxima_renovacao: options.proximaRenovacao,
+    valor: options.valor,
+    url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
   })
 }
 
@@ -111,15 +154,8 @@ export async function sendPagamentoConfirmado(options: {
   proximaRenovacao: string
   valor: string
 }) {
-  const html = fill(loadTemplate('06-pagamento-confirmado.html'), {
-    ciclo: options.ciclo,
-    forma: options.forma,
-    data: options.data,
-    proxima_renovacao: options.proximaRenovacao,
-    valor: options.valor,
-    url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
-  })
-  await send({
+  const html = buildPagamentoConfirmadoHtml(options)
+  return send({
     to: options.to,
     subject: 'Pagamento confirmado — seu plano Pro está ativo',
     html,
@@ -127,14 +163,13 @@ export async function sendPagamentoConfirmado(options: {
   })
 }
 
-export async function sendPixAguardando(options: {
-  to: string
+export async function buildPixAguardandoHtml(options: {
   valor: string
   validade: string
   urlPagamento: string
   pixCopiaCola: string
   qrCodeBase64?: string
-}) {
+}): Promise<string> {
   // Gerar QR code localmente se não vier do Asaas
   let qrCodeBase64 = options.qrCodeBase64
   if (!qrCodeBase64 && options.pixCopiaCola) {
@@ -150,18 +185,43 @@ export async function sendPixAguardando(options: {
   } else {
     template = template.replace('{{#if qr_code_base64}}', '').replace('{{/if}}', '')
   }
-  const html = fill(template, {
+  return fill(template, {
     valor: options.valor,
     validade: options.validade,
     url_pagamento: options.urlPagamento,
     pix_copia_cola: options.pixCopiaCola,
     qr_code_base64: qrCodeBase64 ?? '',
   })
+}
+
+export async function sendPixAguardando(options: {
+  to: string
+  valor: string
+  validade: string
+  urlPagamento: string
+  pixCopiaCola: string
+  qrCodeBase64?: string
+}) {
+  const html = await buildPixAguardandoHtml(options)
   await send({
     to: options.to,
     subject: 'Seu PIX está esperando — Meu Atelier',
     html,
     from: FROM_FINANCE,
+  })
+}
+
+export function buildCobrancaGeradaHtml(options: {
+  ciclo: string
+  forma: string
+  valor: string
+  vencimento: string
+}): string {
+  return fill(loadTemplate('10-cobranca-gerada.html'), {
+    ciclo: options.ciclo,
+    forma: options.forma,
+    valor: options.valor,
+    vencimento: options.vencimento,
   })
 }
 
@@ -172,17 +232,28 @@ export async function sendCobrancaGerada(options: {
   valor: string
   vencimento: string
 }) {
-  const html = fill(loadTemplate('10-cobranca-gerada.html'), {
-    ciclo: options.ciclo,
-    forma: options.forma,
-    valor: options.valor,
-    vencimento: options.vencimento,
-  })
-  await send({
+  const html = buildCobrancaGeradaHtml(options)
+  return send({
     to: options.to,
     subject: 'Sua próxima cobrança já foi gerada',
     html,
     from: FROM_FINANCE,
+  })
+}
+
+export function buildPagamentoAtrasadoHtml(options: {
+  ciclo: string
+  valor: string
+  vencimento: string
+  prazo: string
+  urlPagamento: string
+}): string {
+  return fill(loadTemplate('08-pagamento-atrasado.html'), {
+    ciclo: options.ciclo,
+    valor: options.valor,
+    vencimento: options.vencimento,
+    prazo: options.prazo,
+    url_pagamento: options.urlPagamento,
   })
 }
 
@@ -194,18 +265,45 @@ export async function sendPagamentoAtrasado(options: {
   prazo: string
   urlPagamento: string
 }) {
-  const html = fill(loadTemplate('08-pagamento-atrasado.html'), {
-    ciclo: options.ciclo,
-    valor: options.valor,
-    vencimento: options.vencimento,
-    prazo: options.prazo,
-    url_pagamento: options.urlPagamento,
-  })
-  await send({
+  const html = buildPagamentoAtrasadoHtml(options)
+  return send({
     to: options.to,
     subject: 'Não conseguimos confirmar seu pagamento',
     html,
     from: FROM_FINANCE,
+  })
+}
+
+export function buildLimitePlanoHtml(options: {
+  percentual: string
+  clientesUso: string
+  clientesMax: string
+  pctClientes: string
+  corClientes: string
+  ordensUso: string
+  ordensMax: string
+  pctOrdens: string
+  corOrdens: string
+  servicosUso: string
+  servicosMax: string
+  pctServicos: string
+  corServicos: string
+}): string {
+  return fill(loadTemplate('09-limite-plano.html'), {
+    percentual:    options.percentual,
+    clientes_uso:  options.clientesUso,
+    clientes_max:  options.clientesMax,
+    pct_clientes:  options.pctClientes,
+    cor_clientes:  options.corClientes,
+    ordens_uso:    options.ordensUso,
+    ordens_max:    options.ordensMax,
+    pct_ordens:    options.pctOrdens,
+    cor_ordens:    options.corOrdens,
+    servicos_uso:  options.servicosUso,
+    servicos_max:  options.servicosMax,
+    pct_servicos:  options.pctServicos,
+    cor_servicos:  options.corServicos,
+    url_sistema:   process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
   })
 }
 
@@ -225,26 +323,22 @@ export async function sendLimitePlano(options: {
   pctServicos: string
   corServicos: string
 }) {
-  const html = fill(loadTemplate('09-limite-plano.html'), {
-    percentual:    options.percentual,
-    clientes_uso:  options.clientesUso,
-    clientes_max:  options.clientesMax,
-    pct_clientes:  options.pctClientes,
-    cor_clientes:  options.corClientes,
-    ordens_uso:    options.ordensUso,
-    ordens_max:    options.ordensMax,
-    pct_ordens:    options.pctOrdens,
-    cor_ordens:    options.corOrdens,
-    servicos_uso:  options.servicosUso,
-    servicos_max:  options.servicosMax,
-    pct_servicos:  options.pctServicos,
-    cor_servicos:  options.corServicos,
-    url_sistema:   process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
-  })
-  await send({
+  const html = buildLimitePlanoHtml(options)
+  return send({
     to: options.to,
     subject: `Você já usou ${options.percentual} do plano Free`,
     html,
+  })
+}
+
+export function buildAssinaturaCanceladaHtml(options: {
+  ciclo: string
+  fimAcesso: string
+}): string {
+  return fill(loadTemplate('10-assinatura-cancelada.html'), {
+    ciclo: options.ciclo,
+    fim_acesso: options.fimAcesso,
+    url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
   })
 }
 
@@ -253,12 +347,8 @@ export async function sendAssinaturaCancelada(options: {
   ciclo: string
   fimAcesso: string
 }) {
-  const html = fill(loadTemplate('10-assinatura-cancelada.html'), {
-    ciclo: options.ciclo,
-    fim_acesso: options.fimAcesso,
-    url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
-  })
-  await send({
+  const html = buildAssinaturaCanceladaHtml(options)
+  return send({
     to: options.to,
     subject: 'Sua assinatura foi cancelada',
     html,
