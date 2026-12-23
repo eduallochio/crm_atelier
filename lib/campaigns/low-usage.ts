@@ -23,6 +23,7 @@ export async function findLowUsageCandidates(
       plan:                    organizations.plan,
       createdAt:               organizations.createdAt,
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
+      marketingOptOut:         organizations.marketingOptOut,
       // organizations.id precisa vir qualificado ("organizations"."id") em
       // toda subquery sql`` abaixo — ver comentário detalhado em
       // lib/campaigns/reengagement.ts (bug do Drizzle renderizando a
@@ -59,7 +60,7 @@ export async function findLowUsageCandidates(
     const owner = owners.find((p) => p.organizationId === org.id)
     const hasActivity = Number(org.clientes) > 0 || Number(org.ordens) > 0
     const lastActivityTime = org.lastActivityAt ? new Date(org.lastActivityAt).getTime() : null
-    const isCandidate = hasActivity && lastActivityTime !== null && lastActivityTime < cutoff
+    const isCandidate = hasActivity && lastActivityTime !== null && lastActivityTime < cutoff && !org.marketingOptOut
     return {
       organization_id: org.id,
       organization_name: org.name,
@@ -71,6 +72,7 @@ export async function findLowUsageCandidates(
       ever_paid: org.firstPaymentConfirmedAt !== null,
       last_campaign_sent_at: org.lastCampaignSentAt,
       is_candidate: isCandidate,
+      marketing_opt_out: org.marketingOptOut,
       extra: { last_activity_at: org.lastActivityAt },
     }
   }).filter((r) => r.owner_email)

@@ -26,6 +26,7 @@ export async function findBonusEndingCandidates(
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
       subscriptionNextDueDate: organizations.subscriptionNextDueDate,
       subscriptionStatus:      organizations.subscriptionStatus,
+      marketingOptOut:         organizations.marketingOptOut,
       // organizations.id precisa vir qualificado ("organizations"."id") — ver
       // mesmo comentário em lib/campaigns/reengagement.ts (bug do Drizzle
       // renderizando a referência sem o prefixo da tabela, resolvido
@@ -54,7 +55,8 @@ export async function findBonusEndingCandidates(
     const isCandidate = org.subscriptionStatus === 'active' &&
       !!org.subscriptionNextDueDate &&
       org.subscriptionNextDueDate >= todayStr &&
-      org.subscriptionNextDueDate <= cutoffDate
+      org.subscriptionNextDueDate <= cutoffDate &&
+      !org.marketingOptOut
     return {
       organization_id: org.id,
       organization_name: org.name,
@@ -66,6 +68,7 @@ export async function findBonusEndingCandidates(
       ever_paid: true,
       last_campaign_sent_at: org.lastCampaignSentAt,
       is_candidate: isCandidate,
+      marketing_opt_out: org.marketingOptOut,
       extra: { subscription_next_due_date: org.subscriptionNextDueDate },
     }
   }).filter((r) => r.owner_email)

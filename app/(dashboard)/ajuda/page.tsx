@@ -150,6 +150,7 @@ const FAQ: [string, string][] = [
   ['Consigo exportar meus dados?', 'Sim. Contas a receber, contas a pagar e o fluxo de caixa exportam para Excel e PDF (ícones no topo da tela), e o estoque tem relatórios em PDF e Excel.'],
   ['Lancei um valor de teste no fluxo de caixa, como apago?', 'Lançamentos feitos direto pelo botão “Lançamento” (sem vir de uma conta ou ordem de serviço) têm um ícone de lixeira na lista para excluir. Lançamentos que vieram de uma conta a receber/pagar ou de uma ordem de serviço não têm essa opção — para corrigi-los, ajuste ou cancele a conta/ordem de origem.'],
   ['Posso usar no celular?', 'Pode. Todas as telas funcionam no celular: a lista aparece primeiro e, ao tocar num item, a ficha abre em seguida, com “Voltar” para a lista.'],
+  ['Como paro de receber e-mails de novidades ou de reengajamento?', 'No rodapé desses e-mails há o link “Não quero mais receber este tipo de email”. Ele não afeta e-mails importantes da sua conta (pagamento, redefinição de senha, convite de equipe), que continuam sendo enviados normalmente.'],
 ]
 
 export default function AjudaPage() {

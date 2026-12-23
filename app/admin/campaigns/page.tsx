@@ -41,6 +41,7 @@ interface Candidate {
   ever_paid: boolean
   last_campaign_sent_at: string | null
   is_candidate: boolean
+  marketing_opt_out: boolean
   extra?: Record<string, unknown>
 }
 
@@ -586,6 +587,11 @@ export default function AdminCampaignsPage() {
                       )}>
                         {c.is_candidate ? 'Candidata' : 'Fora do critério'}
                       </Badge>
+                      {c.marketing_opt_out && (
+                        <Badge variant="outline" className="ml-1 border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                          Descadastrada
+                        </Badge>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-gray-600 dark:text-gray-300 hidden sm:table-cell">{c.owner_email ?? '—'}</td>
                     <td className="py-3 px-4 text-gray-500 text-xs hidden md:table-cell">

@@ -19,6 +19,7 @@ export async function findProductNewsCandidates(supabase: SupabaseClient): Promi
       plan:                    organizations.plan,
       createdAt:               organizations.createdAt,
       firstPaymentConfirmedAt: organizations.firstPaymentConfirmedAt,
+      marketingOptOut:         organizations.marketingOptOut,
       // organizations.id precisa vir qualificado ("organizations"."id") em
       // toda subquery sql`` abaixo — ver comentário detalhado em
       // lib/campaigns/reengagement.ts (bug do Drizzle renderizando a
@@ -44,7 +45,7 @@ export async function findProductNewsCandidates(supabase: SupabaseClient): Promi
 
   return orgs.map((org) => {
     const owner = owners.find((p) => p.organizationId === org.id)
-    const isCandidate = org.plan !== 'free' || Number(org.clientes) > 0 || Number(org.ordens) > 0
+    const isCandidate = (org.plan !== 'free' || Number(org.clientes) > 0 || Number(org.ordens) > 0) && !org.marketingOptOut
     return {
       organization_id: org.id,
       organization_name: org.name,
@@ -56,6 +57,7 @@ export async function findProductNewsCandidates(supabase: SupabaseClient): Promi
       ever_paid: org.firstPaymentConfirmedAt !== null,
       last_campaign_sent_at: org.lastCampaignSentAt,
       is_candidate: isCandidate,
+      marketing_opt_out: org.marketingOptOut,
     }
   }).filter((r) => r.owner_email)
 }

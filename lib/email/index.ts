@@ -2,6 +2,7 @@ import { Resend } from 'resend'
 import fs from 'fs'
 import path from 'path'
 import QRCode from 'qrcode'
+import { unsubscribeUrl } from './unsubscribe-token'
 
 let _resend: import('resend').Resend | null = null
 function getResend() {
@@ -268,7 +269,7 @@ export async function sendAssinaturaCancelada(options: {
 // cadastraram cliente nem ordem de serviço (ver /api/admin/campaigns/reengagement)
 // Separada de sendReengajamento para reaproveitar no endpoint de preview
 // (/api/admin/campaigns/reengagement/preview), que mostra o HTML sem enviar.
-export async function buildReengajamentoHtml(nome: string): Promise<string> {
+export async function buildReengajamentoHtml(nome: string, organizationId: string): Promise<string> {
   // Mesma configuração usada em app/suspenso (whatsapp_support_phone) — texto
   // pré-preenchido específico do contexto de reengajamento
   let whatsappHtml = ''
@@ -300,11 +301,12 @@ export async function buildReengajamentoHtml(nome: string): Promise<string> {
     nome,
     url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
     whatsapp_block: whatsappHtml,
+    unsubscribe_url: unsubscribeUrl(organizationId),
   })
 }
 
-export async function sendReengajamento(to: string, nome: string): Promise<{ id: string | null }> {
-  const html = await buildReengajamentoHtml(nome)
+export async function sendReengajamento(to: string, nome: string, organizationId: string): Promise<{ id: string | null }> {
+  const html = await buildReengajamentoHtml(nome, organizationId)
   return send({ to, subject: 'Sentimos sua falta no Meu Atelier', html })
 }
 
@@ -338,34 +340,36 @@ async function buildWhatsappBlock(mensagem: string): Promise<string> {
 
 // Campanha "uso baixo" — organizações que já usaram de verdade (cliente ou
 // OS cadastrado) mas sem atividade recente (ver lib/campaigns/low-usage.ts)
-export async function buildUsoBaixoHtml(nome: string): Promise<string> {
+export async function buildUsoBaixoHtml(nome: string, organizationId: string): Promise<string> {
   const whatsappHtml = await buildWhatsappBlock('Olá! Uso o Meu Atelier Sistema e preciso de uma ajuda para continuar usando.')
   return fill(loadTemplate('12-uso-baixo.html'), {
     nome,
     url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
     whatsapp_block: whatsappHtml,
+    unsubscribe_url: unsubscribeUrl(organizationId),
   })
 }
 
-export async function sendUsoBaixo(to: string, nome: string): Promise<{ id: string | null }> {
-  const html = await buildUsoBaixoHtml(nome)
+export async function sendUsoBaixo(to: string, nome: string, organizationId: string): Promise<{ id: string | null }> {
+  const html = await buildUsoBaixoHtml(nome, organizationId)
   return send({ to, subject: 'Seu ateliê continua esperando por você', html })
 }
 
 // Campanha "bônus acabando" — organizações pagantes perto do fim do bônus
 // promocional de 60 dias (ver lib/campaigns/bonus-ending.ts)
-export async function buildBonusAcabandoHtml(nome: string, dataFim: string): Promise<string> {
+export async function buildBonusAcabandoHtml(nome: string, dataFim: string, organizationId: string): Promise<string> {
   const whatsappHtml = await buildWhatsappBlock('Olá! Tenho uma dúvida sobre minha assinatura no Meu Atelier Sistema.')
   return fill(loadTemplate('13-bonus-acabando.html'), {
     nome,
     data_fim: dataFim,
     url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
     whatsapp_block: whatsappHtml,
+    unsubscribe_url: unsubscribeUrl(organizationId),
   })
 }
 
-export async function sendBonusAcabando(to: string, nome: string, dataFim: string): Promise<{ id: string | null }> {
-  const html = await buildBonusAcabandoHtml(nome, dataFim)
+export async function sendBonusAcabando(to: string, nome: string, dataFim: string, organizationId: string): Promise<{ id: string | null }> {
+  const html = await buildBonusAcabandoHtml(nome, dataFim, organizationId)
   return send({ to, subject: 'Seu bônus no Meu Atelier Sistema está acabando', html })
 }
 
@@ -373,7 +377,8 @@ export async function sendBonusAcabando(to: string, nome: string, dataFim: strin
 // hardcoded (ver app/admin/campaigns/page.tsx e lib/campaigns/product-news.ts)
 export async function buildNovidadesHtml(
   nome: string,
-  conteudo: { titulo: string; descricao: string; ctaTexto: string; ctaUrl: string }
+  conteudo: { titulo: string; descricao: string; ctaTexto: string; ctaUrl: string },
+  organizationId: string
 ): Promise<string> {
   const whatsappHtml = await buildWhatsappBlock('Olá! Vi a novidade do Meu Atelier Sistema e tenho uma dúvida.')
   return fill(loadTemplate('14-novidades.html'), {
@@ -383,14 +388,35 @@ export async function buildNovidadesHtml(
     cta_texto: conteudo.ctaTexto,
     cta_url: conteudo.ctaUrl,
     whatsapp_block: whatsappHtml,
+    unsubscribe_url: unsubscribeUrl(organizationId),
   })
 }
 
 export async function sendNovidades(
   to: string,
   nome: string,
-  conteudo: { titulo: string; descricao: string; ctaTexto: string; ctaUrl: string }
+  conteudo: { titulo: string; descricao: string; ctaTexto: string; ctaUrl: string },
+  organizationId: string
 ): Promise<{ id: string | null }> {
-  const html = await buildNovidadesHtml(nome, conteudo)
+  const html = await buildNovidadesHtml(nome, conteudo, organizationId)
   return send({ to, subject: `Novidade no Meu Atelier Sistema: ${conteudo.titulo}`, html })
+}
+
+// Campanha "primeiros passos" — ponte entre o boas-vindas (dia 0, no signup)
+// e o reengajamento (sem corte de dias): organizações com 3-7 dias de conta
+// que ainda não cadastraram nenhum cliente nem ordem de serviço (ver
+// lib/campaigns/activation-nudge.ts)
+export async function buildPrimeirosPassosHtml(nome: string, organizationId: string): Promise<string> {
+  const whatsappHtml = await buildWhatsappBlock('Olá! Criei uma conta no Meu Atelier Sistema e preciso de uma ajuda para começar.')
+  return fill(loadTemplate('15-primeiros-passos.html'), {
+    nome,
+    url_sistema: process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br',
+    whatsapp_block: whatsappHtml,
+    unsubscribe_url: unsubscribeUrl(organizationId),
+  })
+}
+
+export async function sendPrimeirosPassos(to: string, nome: string, organizationId: string): Promise<{ id: string | null }> {
+  const html = await buildPrimeirosPassosHtml(nome, organizationId)
+  return send({ to, subject: 'Faltam só 2 passos pro seu ateliê rodar', html })
 }

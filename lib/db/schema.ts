@@ -64,6 +64,13 @@ export const organizations = pgTable('organizations', {
   twitter:            text('twitter'),
   tiktok:             text('tiktok'),
   kwai:               text('kwai'),
+  // Descadastro de emails de marketing/retenção (reengajamento, uso-baixo,
+  // novidades, bônus-acabando) via link assinado no rodapé desses templates —
+  // ver lib/email/unsubscribe-token.ts e app/api/unsubscribe. Não afeta
+  // emails transacionais (pagamento, senha, convite, boas-vindas) nem o
+  // aviso de limite do plano Free, que são operacionais, não marketing.
+  marketingOptOut:    boolean('marketing_opt_out').notNull().default(false),
+  marketingOptOutAt:  timestamp('marketing_opt_out_at', { withTimezone: true }),
   createdAt:          timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt:          timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })

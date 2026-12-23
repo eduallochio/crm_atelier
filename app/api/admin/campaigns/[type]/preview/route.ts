@@ -16,16 +16,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ type
       return NextResponse.json({ error: 'Tipo de campanha inválido' }, { status: 400 })
     }
 
+    // organizationId fictício só para o link de descadastro renderizar no
+    // preview — não existe organização real aqui, então o token não precisa
+    // (e não deve) ser válido contra nenhum registro do banco
+    const previewOrgId = '00000000-0000-0000-0000-000000000000'
+
     let html: string
     switch (type) {
       case 'reengagement':
-        html = await buildReengajamentoHtml('Maria')
+        html = await buildReengajamentoHtml('Maria', previewOrgId)
         break
       case 'low-usage':
-        html = await buildUsoBaixoHtml('Maria')
+        html = await buildUsoBaixoHtml('Maria', previewOrgId)
         break
       case 'bonus-ending':
-        html = await buildBonusAcabandoHtml('Maria', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('pt-BR'))
+        html = await buildBonusAcabandoHtml('Maria', new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('pt-BR'), previewOrgId)
         break
       case 'product-news': {
         const { searchParams } = new URL(request.url)
@@ -34,7 +39,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ type
           descricao: searchParams.get('descricao') || 'Descrição da novidade que será enviada.',
           ctaTexto: searchParams.get('ctaTexto') || 'Ver novidade',
           ctaUrl: searchParams.get('ctaUrl') || (process.env.NEXT_PUBLIC_APP_URL ?? 'https://meuateliersistema.com.br'),
-        })
+        }, previewOrgId)
         break
       }
       default:

@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/generate-pix-renewal",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/send-retention-campaigns",
+      "schedule": "0 13 * * *"
     }
   ]
 }

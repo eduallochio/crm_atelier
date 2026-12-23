@@ -4,7 +4,8 @@ import { findReengagementCandidates } from './reengagement'
 import { findLowUsageCandidates } from './low-usage'
 import { findBonusEndingCandidates } from './bonus-ending'
 import { findProductNewsCandidates } from './product-news'
-import { sendReengajamento, sendUsoBaixo, sendBonusAcabando, sendNovidades } from '@/lib/email'
+import { findActivationNudgeCandidates } from './activation-nudge'
+import { sendReengajamento, sendUsoBaixo, sendBonusAcabando, sendNovidades, sendPrimeirosPassos } from '@/lib/email'
 
 export type NovidadesContent = { titulo: string; descricao: string; ctaTexto: string; ctaUrl: string }
 
@@ -25,10 +26,15 @@ export type CampaignTypeConfig = {
 }
 
 export const CAMPAIGN_TYPES: Record<string, CampaignTypeConfig> = {
+  'activation-nudge': {
+    requiresContent: false,
+    findCandidates: (supabase) => findActivationNudgeCandidates(supabase),
+    sendEmail: ({ to, nome, candidate }) => sendPrimeirosPassos(to, nome, candidate!.organization_id),
+  },
   reengagement: {
     requiresContent: false,
     findCandidates: (supabase) => findReengagementCandidates(supabase),
-    sendEmail: ({ to, nome }) => sendReengajamento(to, nome),
+    sendEmail: ({ to, nome, candidate }) => sendReengajamento(to, nome, candidate!.organization_id),
   },
   'low-usage': {
     requiresContent: false,
@@ -38,7 +44,7 @@ export const CAMPAIGN_TYPES: Record<string, CampaignTypeConfig> = {
       const minDaysInactive = raw ? Number(raw) : 30
       return { minDaysInactive: Number.isFinite(minDaysInactive) && minDaysInactive > 0 ? minDaysInactive : 30 }
     },
-    sendEmail: ({ to, nome }) => sendUsoBaixo(to, nome),
+    sendEmail: ({ to, nome, candidate }) => sendUsoBaixo(to, nome, candidate!.organization_id),
   },
   'bonus-ending': {
     requiresContent: false,
@@ -51,15 +57,15 @@ export const CAMPAIGN_TYPES: Record<string, CampaignTypeConfig> = {
     sendEmail: ({ to, nome, candidate }) => {
       const raw = candidate?.extra?.subscription_next_due_date as string | undefined
       const dataFim = raw ? new Date(raw).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : ''
-      return sendBonusAcabando(to, nome, dataFim)
+      return sendBonusAcabando(to, nome, dataFim, candidate!.organization_id)
     },
   },
   'product-news': {
     requiresContent: true,
     findCandidates: (supabase) => findProductNewsCandidates(supabase),
-    sendEmail: ({ to, nome, content }) => {
+    sendEmail: ({ to, nome, candidate, content }) => {
       if (!content) throw new Error('Conteúdo da campanha de novidades não informado')
-      return sendNovidades(to, nome, content)
+      return sendNovidades(to, nome, content, candidate!.organization_id)
     },
   },
 }
