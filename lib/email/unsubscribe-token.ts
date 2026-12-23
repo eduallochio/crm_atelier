@@ -6,10 +6,17 @@ import { createHmac, timingSafeEqual } from 'crypto'
 // lib/cron-auth.ts, mas aqui o "segredo" é uma assinatura por organização,
 // não um valor fixo — qualquer um pode ver a URL, então ela precisa provar
 // que foi gerada pelo servidor para aquele organizationId específico.
+//
+// Sem a env var configurada (ambiente local sem .env.local completo), cai
+// num fallback fixo em vez de lançar — token gerado não seria válido contra
+// produção de qualquer forma, mas o preview/envio local não deve quebrar
+// por falta de um secret que só existe no Vercel (mesmo padrão de "degrada
+// em vez de falhar" já usado em lib/email/index.ts quando falta RESEND_API_KEY).
 function getSecret(): string {
   const secret = process.env.UNSUBSCRIBE_SECRET ?? process.env.CRON_SECRET
-  if (!secret) throw new Error('UNSUBSCRIBE_SECRET/CRON_SECRET não configurado')
-  return secret
+  if (secret) return secret
+  console.warn('[unsubscribe-token] UNSUBSCRIBE_SECRET/CRON_SECRET não configurado — usando secret de desenvolvimento (não usar em produção)')
+  return 'dev-fallback-secret-nao-usar-em-producao'
 }
 
 export function signUnsubscribeToken(organizationId: string): string {
