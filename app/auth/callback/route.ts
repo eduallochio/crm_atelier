@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { logServerError } from '@/lib/log-error'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url)
@@ -15,6 +16,12 @@ export async function GET(request: NextRequest) {
     : forwardedHost
       ? `https://${forwardedHost}`
       : origin
+
+  if (!code) {
+    logServerError('auth/callback:missing-code', new Error('code ausente na query string'), {
+      searchParams: Object.fromEntries(searchParams.entries()),
+    }).catch(() => { /* não bloqueia o redirect */ })
+  }
 
   if (code) {
     const cookieStore = await cookies()
@@ -48,6 +55,19 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.redirect(`${baseUrl}${next}`)
     }
+
+    // Diagnóstico temporário: exchangeCodeForSession falhando de forma
+    // intermitente mesmo com o Supabase Auth confirmando login OK nos seus
+    // próprios logs (requisição /callback com status 302) — sem rastro do
+    // motivo real em lugar nenhum. Loga o erro exato para investigar a
+    // próxima ocorrência; remover depois de identificada a causa.
+    logServerError('auth/callback:exchangeCodeForSession', error, {
+      errorCode: error.code,
+      errorStatus: error.status,
+      errorName: error.name,
+      hasSession: !!data.session,
+      hasUser: !!data.user,
+    }).catch(() => { /* não bloqueia o redirect */ })
   }
 
   return NextResponse.redirect(`${baseUrl}/login?error=oauth`)
