@@ -70,6 +70,17 @@ export async function POST(
     if (typeof rawValue === 'number' && rawValue <= 0) {
       return NextResponse.json({ error: 'O valor recebido precisa ser maior que zero' }, { status: 400 })
     }
+    // Limite superior pra pegar erro de digitação (ex: dígito a mais) antes
+    // de registrar um valor errado em produção — desconto é sempre
+    // permitido (sem limite inferior além de > 0), só o lado "maior que a
+    // cobrança" é suspeito o bastante pra travar e pedir confirmação por
+    // outro caminho (ajustar o valor da cobrança direto no Asaas, se for
+    // intencional)
+    if (typeof rawValue === 'number' && rawValue > payment.value * 2) {
+      return NextResponse.json({
+        error: `Valor muito acima da cobrança original (R$ ${payment.value.toFixed(2)}). Confira se não houve erro de digitação.`,
+      }, { status: 400 })
+    }
     const hasExplicitValue = typeof rawValue === 'number' && rawValue > 0
     const receivedValue = hasExplicitValue ? rawValue : payment.value
 

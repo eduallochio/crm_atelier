@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireMasterFast } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { organizations, profiles } from '@/lib/db/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
 
 // GET — lista enxuta de organizações (id, nome, dona) para popular comboboxes
@@ -14,6 +14,11 @@ export async function GET() {
   try {
     await requireMasterFast()
 
+    // A condição isOwner precisa estar no JOIN, não num WHERE depois —
+    // colocá-la no WHERE depois de um LEFT JOIN vira um INNER JOIN
+    // disfarçado (profiles.isOwner vem NULL para a linha sem match, que
+    // nunca bate com true), escondendo silenciosamente qualquer
+    // organização sem profile de dono (deletado/órfão) da lista
     const rows = await db
       .select({
         id:        organizations.id,
@@ -22,8 +27,7 @@ export async function GET() {
         ownerName: profiles.fullName,
       })
       .from(organizations)
-      .leftJoin(profiles, eq(profiles.organizationId, organizations.id))
-      .where(eq(profiles.isOwner, true))
+      .leftJoin(profiles, and(eq(profiles.organizationId, organizations.id), eq(profiles.isOwner, true)))
       .orderBy(organizations.name)
 
     return NextResponse.json(rows)
