@@ -376,6 +376,21 @@
   }
 }
 
+/* Skeleton costurando — o SVG de contorno (ver components/ui/skeleton.tsx)
+   usa esta classe na <rect> para "marchar" como pontos de máquina de costura */
+.skeleton-stitch-rect {
+  stroke-dasharray: 7 6;
+  animation: skeleton-stitch-march 1.1s linear infinite;
+}
+
+@keyframes skeleton-stitch-march {
+  to { stroke-dashoffset: -26; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-stitch-rect { animation: none; }
+}
+
 .animate-count-up {
   animation: countUp 0.5s ease-out;
 }
