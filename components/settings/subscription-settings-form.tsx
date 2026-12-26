@@ -177,6 +177,20 @@ export function SubscriptionSettingsForm() {
     if (cardTried) setCardErrors(validateCard(next))
   }
 
+  // Trocar forma de pagamento (BOLETO <-> CREDIT_CARD) — só pra quem já é
+  // Pro com assinatura ativa não-PIX. Reaproveita CardForm/validateCard
+  // acima para o caso cartão.
+  const [showPaymentMethodForm, setShowPaymentMethodForm] = useState(false)
+  const [newBillingType, setNewBillingType] = useState<'BOLETO' | 'CREDIT_CARD'>('BOLETO')
+  const [pmCard, setPmCard] = useState<CardData>(EMPTY_CARD)
+  const [pmCardErrors, setPmCardErrors] = useState<CardErrors>({})
+  const [pmCardTried, setPmCardTried] = useState(false)
+  const changePmCard = (next: CardData) => {
+    setPmCard(next)
+    if (pmCardTried) setPmCardErrors(validateCard(next))
+  }
+  const [changingPaymentMethod, setChangingPaymentMethod] = useState(false)
+
   const { data: usage, isLoading: loadingUsage } = useQuery<PlanUsage>({
     queryKey: ['plan-usage'],
     queryFn: async () => {
@@ -189,7 +203,7 @@ export function SubscriptionSettingsForm() {
     refetchInterval: confirmingCard ? 5_000 : false,
   })
 
-  const { data: subscriptionInfo } = useQuery<{ plan: string; status: string | null; next_due_date: string | null; cycle?: string; value?: number; first_payment_confirmed_at?: string | null; in_bonus_window?: boolean }>({
+  const { data: subscriptionInfo } = useQuery<{ plan: string; status: string | null; next_due_date: string | null; cycle?: string; value?: number; billing_type?: string | null; first_payment_confirmed_at?: string | null; in_bonus_window?: boolean }>({
     queryKey: ['subscription-info'],
     queryFn: async () => {
       const res = await fetch('/api/subscription')
@@ -462,7 +476,53 @@ export function SubscriptionSettingsForm() {
     }
   }
 
+  async function handleChangePaymentMethod() {
+    if (newBillingType === 'CREDIT_CARD') {
+      const errs = validateCard(pmCard)
+      setPmCardTried(true)
+      setPmCardErrors(errs)
+      if (Object.keys(errs).length > 0) {
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-pm-card-form] [aria-invalid="true"]')?.focus())
+        return
+      }
+    }
+    setChangingPaymentMethod(true)
+    try {
+      const { month: expiryMonth, year: expiryYear } = splitExpiry(pmCard.expiry)
+      const isCard = newBillingType === 'CREDIT_CARD'
+      const res = await fetch('/api/subscription/payment-method', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          billing_type: newBillingType,
+          card_holder_name:   isCard ? pmCard.holderName.trim() : undefined,
+          card_number:        isCard ? pmCard.number.replace(/\s/g, '') : undefined,
+          card_expiry_month:  isCard ? expiryMonth : undefined,
+          card_expiry_year:   isCard ? expiryYear : undefined,
+          card_ccv:           isCard ? pmCard.ccv : undefined,
+          card_holder_cpf:         isCard ? pmCard.cpf : undefined,
+          card_holder_phone:       isCard ? pmCard.phone : undefined,
+          card_holder_postal_code:    isCard ? pmCard.postalCode : undefined,
+          card_holder_address_number: isCard ? pmCard.addressNumber.trim() : undefined,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Erro ao trocar a forma de pagamento')
+      toast.success('Forma de pagamento atualizada! Se já houver uma cobrança gerada para o ciclo atual, ela continua valendo como estava — a troca vale a partir do próximo ciclo.', { duration: 7000 })
+      setShowPaymentMethodForm(false)
+      setPmCard(EMPTY_CARD); setPmCardErrors({}); setPmCardTried(false)
+      queryClient.invalidateQueries({ queryKey: ['subscription-info'] })
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setChangingPaymentMethod(false)
+    }
+  }
+
   const isOverdue = isPro && subscriptionInfo?.status === 'overdue'
+  // PIX nunca tem subscription real no Asaas (é cobrança avulsa via cron) —
+  // troca de forma de pagamento fica restrita a BOLETO/CREDIT_CARD
+  const canChangePaymentMethod = isPro && !isOverdue && subscriptionInfo?.billing_type && subscriptionInfo.billing_type !== 'PIX'
 
   // PIX confirmado: fecha o checkout e comemora
   const handlePixPaid = () => {
@@ -657,6 +717,87 @@ export function SubscriptionSettingsForm() {
               </p>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Trocar forma de pagamento — só BOLETO <-> CREDIT_CARD por aqui;
+          PIX não tem subscription real no Asaas (ver canChangePaymentMethod) */}
+      {!showCheckout && canChangePaymentMethod && !showPaymentMethodForm && (
+        <div className="rounded-2xl border border-border bg-card p-5 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">Forma de pagamento</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Atual: {subscriptionInfo?.billing_type === 'CREDIT_CARD' ? 'Cartão de crédito' : 'Boleto'}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 gap-1.5"
+            onClick={() => {
+              setNewBillingType(subscriptionInfo?.billing_type === 'CREDIT_CARD' ? 'BOLETO' : 'CREDIT_CARD')
+              setShowPaymentMethodForm(true)
+            }}
+          >
+            <CreditCard className="h-3.5 w-3.5" />
+            Trocar forma de pagamento
+          </Button>
+        </div>
+      )}
+
+      {!showCheckout && showPaymentMethodForm && (
+        <div className="rounded-2xl border-2 border-[#c8714a] bg-card p-4 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-[22px] font-normal leading-tight text-foreground" style={{ fontFamily: "var(--font-cormorant), 'Cormorant Garamond', Georgia, serif" }}>
+              Trocar forma de pagamento
+            </h3>
+            <Button variant="ghost" size="icon" aria-label="Fechar" onClick={() => {
+              setShowPaymentMethodForm(false)
+              setPmCard(EMPTY_CARD); setPmCardErrors({}); setPmCardTried(false)
+            }}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {([
+              { value: 'BOLETO' as const, label: 'Boleto', icon: QrCode },
+              { value: 'CREDIT_CARD' as const, label: 'Cartão de crédito', icon: CreditCard },
+            ]).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setNewBillingType(opt.value)}
+                className={cn(
+                  'p-3 rounded-xl border-2 text-center transition-all flex flex-col items-center gap-1.5',
+                  newBillingType === opt.value ? 'border-[#c8714a] bg-[#c8714a]/5' : 'border-border hover:border-[#c8714a]/50'
+                )}
+              >
+                <opt.icon className="h-5 w-5 text-[#c8714a]" />
+                <p className="text-xs font-semibold text-foreground">{opt.label}</p>
+              </button>
+            ))}
+          </div>
+
+          {newBillingType === 'CREDIT_CARD' && (
+            <section data-pm-card-form aria-label="Dados do cartão" className="rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
+              <CardForm value={pmCard} onChange={changePmCard} errors={pmCardErrors} disabled={changingPaymentMethod} />
+            </section>
+          )}
+
+          <p className="text-xs text-muted-foreground">
+            Se já houver uma cobrança gerada para o ciclo atual, ela continua valendo como estava.
+            A troca passa a valer a partir do próximo ciclo.
+          </p>
+
+          <Button
+            className="w-full gap-2 bg-[#A9532F] hover:bg-[#8A4B2C] text-white h-12 text-base sm:text-sm"
+            onClick={handleChangePaymentMethod}
+            disabled={changingPaymentMethod}
+          >
+            {changingPaymentMethod ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+            {changingPaymentMethod ? 'Processando...' : 'Confirmar troca'}
+          </Button>
         </div>
       )}
 

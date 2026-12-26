@@ -151,6 +151,7 @@ const FAQ: [string, string][] = [
   ['Lancei um valor de teste no fluxo de caixa, como apago?', 'Lançamentos feitos direto pelo botão “Lançamento” (sem vir de uma conta ou ordem de serviço) têm um ícone de lixeira na lista para excluir. Lançamentos que vieram de uma conta a receber/pagar ou de uma ordem de serviço não têm essa opção — para corrigi-los, ajuste ou cancele a conta/ordem de origem.'],
   ['Posso usar no celular?', 'Pode. Todas as telas funcionam no celular: a lista aparece primeiro e, ao tocar num item, a ficha abre em seguida, com “Voltar” para a lista.'],
   ['Como paro de receber e-mails de novidades ou de reengajamento?', 'No rodapé desses e-mails há o link “Não quero mais receber este tipo de email”. Ele não afeta e-mails importantes da sua conta (pagamento, redefinição de senha, convite de equipe), que continuam sendo enviados normalmente.'],
+  ['Troquei de boleto para cartão (ou o contrário), mas a cobrança atual não mudou. Por quê?', 'A troca vale a partir do próximo ciclo — uma cobrança já gerada continua na forma antiga até ser paga ou vencer. Assinaturas por PIX ainda não trocam de forma de pagamento por essa tela.'],
 ]
 
 export default function AjudaPage() {
@@ -599,7 +600,7 @@ export default function AjudaPage() {
                   ['Ordens de serviço', 'Prefixo e número inicial, status inicial, campos obrigatórios, prazo padrão, o campo de horário de retirada e a taxa de urgência de entrega (ambos plano Pro), o contrato formal em PDF, impressora e se a logo da empresa aparece na impressão.'],
                   ['Notificações', 'Lembretes para você, a mensagem padrão das ordens e a mensagem de WhatsApp enviada quando avisa que a OS está pronta.'],
                   ['Sistema', 'Formato de data e moeda, caixa e os módulos ligados, como o controle de estoque.'],
-                  ['Assinatura', 'O seu plano, o uso dos recursos, o upgrade e a data da próxima renovação.'],
+                  ['Assinatura', 'O seu plano, o uso dos recursos, o upgrade, a data da próxima renovação e a troca entre boleto e cartão de crédito (assinaturas por PIX ainda não trocam por aqui).'],
                   ['Exportar Dados', 'Baixe num único Excel todos os dados do ateliê — clientes, serviços, ordens, financeiro, fornecedores, estoque e caixa. Disponível só para o proprietário da conta.'],
                 ].map(([t, d]) => (
                   <div key={t} className="aj-card p-3.5">

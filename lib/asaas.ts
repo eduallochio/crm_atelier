@@ -156,6 +156,49 @@ export async function updateSubscription(id: string, data: {
   })
 }
 
+// Troca o cartão de uma subscription existente — endpoint dedicado,
+// confirmado testando no sandbox que é esse (não PUT /subscriptions/{id}/creditCard,
+// como um guia desatualizado do próprio Asaas sugere). Não gera cobrança
+// imediata: só a cobrança já gerada do ciclo atual mantém o billingType
+// antigo, o próximo ciclo nasce no cartão novo. Pode rejeitar com
+// invalid_action se já houver uma troca em andamento para a mesma
+// subscription — ver app/api/subscription/payment-method/route.ts.
+export async function updateSubscriptionCreditCard(id: string, data: {
+  creditCard: {
+    holderName: string
+    number: string
+    expiryMonth: string
+    expiryYear: string
+    ccv: string
+  }
+  creditCardHolderInfo: {
+    name: string
+    email: string
+    cpfCnpj: string
+    postalCode?: string
+    addressNumber?: string
+    phone?: string
+  }
+}): Promise<AsaasSubscription> {
+  return asaasFetch<AsaasSubscription>(`/subscriptions/${id}/updateCreditCard`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
+// Troca a subscription para BOLETO — confirmado no sandbox que o PUT
+// comum resolve sem deixar a subscription num estado inconsistente
+// (diferente de trocar pra CREDIT_CARD por aqui, que deixaria
+// creditCard: null — por isso CREDIT_CARD sempre usa
+// updateSubscriptionCreditCard, nunca este). Mesma ressalva: só afeta
+// o próximo ciclo, não a cobrança já gerada.
+export async function updateSubscriptionBillingType(id: string, billingType: 'BOLETO'): Promise<AsaasSubscription> {
+  return asaasFetch<AsaasSubscription>(`/subscriptions/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ billingType }),
+  })
+}
+
 // ─── Payments ─────────────────────────────────────────────────────────────────
 
 // Cobrança avulsa (fora de subscription) — necessária para PIX em

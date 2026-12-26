@@ -49,6 +49,7 @@ export async function GET() {
         next_due_date:             org.subscriptionNextDueDate,
         cycle:                     pixCycle,
         value:                     pixValue,
+        billing_type:              'PIX',
         first_payment_confirmed_at: org.firstPaymentConfirmedAt,
         in_bonus_window:           inBonusWindowPix,
       })
@@ -87,6 +88,7 @@ export async function GET() {
         value:                     org.asaasCycle === 'YEARLY'
           ? parseFloat(planRow?.priceAnnual ?? '0') || parseFloat(planRow?.price ?? '0') * 10
           : parseFloat(planRow?.price ?? '0'),
+        billing_type:              org.asaasBillingType,
         first_payment_confirmed_at: org.firstPaymentConfirmedAt,
         in_bonus_window:           false,
       })
@@ -121,6 +123,11 @@ export async function GET() {
       next_due_date:             nextDueDate,
       cycle,
       value,
+      // subscription.billingType reflete a assinatura real no Asaas —
+      // fonte mais confiável que organizations.asaasBillingType, que pode
+      // estar desatualizado/null em organizações criadas fora do checkout
+      // atual (ver app/api/subscription/payment-method/route.ts)
+      billing_type:              subscription.billingType ?? org.asaasBillingType,
       first_payment_confirmed_at: org.firstPaymentConfirmedAt,
       in_bonus_window:           inBonusWindow,
     })
