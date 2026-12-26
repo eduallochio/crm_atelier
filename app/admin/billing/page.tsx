@@ -1,12 +1,14 @@
 'use client'
 
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Header } from '@/components/layouts/header'
 import { BillingMetricsGrid } from '@/components/admin/billing-metrics-grid'
 import { RevenueChart } from '@/components/admin/revenue-chart'
 import { InvoicesTable } from '@/components/admin/invoices-table'
 import { Card } from '@/components/ui/card'
-import { Wallet } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Wallet, ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface DashboardData {
   totalOrganizations: number
@@ -48,6 +50,48 @@ interface Invoice {
 // fora do objeto de pagamento da API, então não dá pra buscar automaticamente.
 // Valor informado manualmente por Eduardo com base no painel Asaas.
 const MESSAGING_FEE_PER_PAYMENT = 0.99
+
+// Pertence ao mês selecionado pela data em que foi (ou deveria ter sido)
+// paga — paidDate quando já paga, senão dueDate (pendente/vencida aparece
+// no mês do vencimento, não "solta" fora de qualquer período). Intencional:
+// "Total Recebido" responde "quanto entrou nesse mês", não "quanto venceu
+// nesse mês" — uma fatura paga com atraso (ex: vence em novembro, paga em
+// dezembro) aparece em dezembro, não em novembro, porque é lá que o
+// dinheiro de fato entrou. Mesma fatura nunca aparece em dois meses ao
+// mesmo tempo: só uma das duas datas é usada por vez (paidDate tem
+// prioridade sempre que existe).
+function inSelectedMonth(invoice: Invoice, month: Date): boolean {
+  const d = new Date(invoice.paidDate ?? invoice.dueDate)
+  return d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth()
+}
+
+function MonthPicker({ month, onChange }: { month: Date; onChange: (d: Date) => void }) {
+  const label = month.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  const now = new Date()
+  const isCurrentMonth = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth()
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Mês anterior"
+        onClick={() => onChange(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </Button>
+      <span className="text-sm font-medium capitalize min-w-36 text-center">{label}</span>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Próximo mês"
+        disabled={isCurrentMonth}
+        onClick={() => onChange(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+      >
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  )
+}
 
 function useBillingData() {
   return useQuery<DashboardData>({
@@ -106,6 +150,21 @@ export default function AdminBillingPage() {
   const isLoading = dashLoading || analyticsLoading || invoicesLoading || manualLoading
   const invoices = [...(asaasInvoices ?? []), ...(manualPayments ?? [])]
 
+  // Mês selecionado (1º dia do mês) — filtra "Total Recebido" e a lista de
+  // faturas; MRR continua sempre o valor atual recorrente, sem filtro de
+  // período (ver plano/decisão: MRR não é soma histórica)
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1)
+  })
+  const monthInvoices = useMemo(
+    () => invoices.filter((inv) => inSelectedMonth(inv, selectedMonth)),
+    [invoices, selectedMonth]
+  )
+  // Ano incluído mesmo no rótulo curto — sem isso, dezembro/2026 e
+  // dezembro/2027 ficariam indistinguíveis ao navegar entre anos
+  const monthLabel = selectedMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+
   const metrics = [
     {
       title: 'MRR',
@@ -147,7 +206,7 @@ export default function AdminBillingPage() {
     forecast: 0,
   }))
 
-  const paidInvoices = invoices.filter((inv) => inv.status === 'paid')
+  const paidInvoices = monthInvoices.filter((inv) => inv.status === 'paid')
   const totalReceivedNet = paidInvoices.reduce((sum, inv) => sum + inv.netAmount, 0)
   // Taxa de mensageria é cobrada só pelo Asaas (SMS/WhatsApp de notificação
   // por cobrança) — pagamentos manuais (source: 'manual') nunca passam pelo
@@ -176,13 +235,18 @@ export default function AdminBillingPage() {
           <>
             <BillingMetricsGrid metrics={metrics} />
 
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-muted-foreground">Período</h2>
+              <MonthPicker month={selectedMonth} onChange={setSelectedMonth} />
+            </div>
+
             <Card className="p-6 bg-gradient-to-br from-emerald-50 to-card dark:from-emerald-950/20 dark:to-card border-emerald-200 dark:border-emerald-900">
               <div className="flex items-center gap-4">
                 <div className="p-3 rounded-lg bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
                   <Wallet className="h-6 w-6" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm text-muted-foreground">Total Recebido (líquido, já com taxa Asaas descontada)</p>
+                  <p className="text-sm text-muted-foreground">Total Recebido em {monthLabel} (líquido, já com taxa Asaas descontada)</p>
                   <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                     R$ {totalReceivedAfterMessaging.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </p>
@@ -238,7 +302,7 @@ export default function AdminBillingPage() {
               </Card>
             </div>
 
-            <InvoicesTable invoices={invoices ?? []} />
+            <InvoicesTable invoices={monthInvoices} />
           </>
         )}
       </div>
