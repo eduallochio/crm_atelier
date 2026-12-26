@@ -206,6 +206,22 @@ export async function deletePayment(id: string): Promise<void> {
   await asaasFetch(`/payments/${id}`, { method: 'DELETE' })
 }
 
+// Dá baixa manual numa cobrança (Pix direto/dinheiro recebido fora do
+// gateway) — dispara o webhook PAYMENT_RECEIVED com billingType
+// RECEIVED_IN_CASH, que app/api/webhooks/asaas/route.ts já processa
+// sozinho (ativa o plano, avança o ciclo, aplica bônus se for o caso).
+// Ver app/api/admin/organizations/[id]/payments/[paymentId]/receive/route.ts
+export async function receivePaymentInCash(id: string, data: {
+  paymentDate: string
+  value: number
+  notifyCustomer?: boolean
+}): Promise<AsaasPayment> {
+  return asaasFetch<AsaasPayment>(`/payments/${id}/receiveInCash`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
 // ─── PIX QR Code ──────────────────────────────────────────────────────────────
 
 export async function getPixQrCode(paymentId: string): Promise<{ encodedImage: string; payload: string; expirationDate: string }> {

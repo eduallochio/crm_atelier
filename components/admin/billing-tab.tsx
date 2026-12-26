@@ -1,8 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CreditCard, RefreshCw, CheckCircle2, Clock, AlertTriangle, XCircle, Loader2, ExternalLink } from 'lucide-react'
+import { CreditCard, RefreshCw, CheckCircle2, Clock, AlertTriangle, XCircle, Loader2, ExternalLink, HandCoins } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { toast } from 'sonner'
 
 interface Payment {
   id: string
@@ -60,6 +68,46 @@ export function BillingTab({ organization }: BillingTabProps) {
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState<string | null>(null)
   const [cancelled, setCancelled] = useState(false)
+
+  // Dar baixa manual numa cobrança pendente/vencida (Pix direto + comprovante
+  // por WhatsApp, dinheiro, etc.) — ver app/api/admin/organizations/[id]/payments/[paymentId]/receive
+  const [receivingPayment, setReceivingPayment] = useState<Payment | null>(null)
+  const [receiveValue, setReceiveValue] = useState('')
+  const [receiveDate, setReceiveDate] = useState('')
+  const [receiveNotes, setReceiveNotes] = useState('')
+  const [confirmingReceive, setConfirmingReceive] = useState(false)
+
+  function openReceiveDialog(payment: Payment) {
+    setReceivingPayment(payment)
+    setReceiveValue(String(payment.value))
+    setReceiveDate(new Date().toISOString().slice(0, 10))
+    setReceiveNotes('')
+  }
+
+  async function confirmReceive() {
+    if (!receivingPayment) return
+    setConfirmingReceive(true)
+    try {
+      const res = await fetch(`/api/admin/organizations/${organization.id}/payments/${receivingPayment.id}/receive`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          value: receiveValue ? Number(receiveValue) : undefined,
+          payment_date: receiveDate || undefined,
+          notes: receiveNotes,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error ?? 'Erro ao dar baixa na cobrança')
+      toast.success('Cobrança marcada como paga!')
+      setReceivingPayment(null)
+      load()
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setConfirmingReceive(false)
+    }
+  }
 
   async function load() {
     setLoading(true)
@@ -165,6 +213,11 @@ export function BillingTab({ organization }: BillingTabProps) {
                     </p>
                   </div>
                   <span className={`text-xs font-semibold ${cfg.color}`}>{cfg.label}</span>
+                  {['PENDING', 'OVERDUE'].includes(p.status) && (
+                    <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={() => openReceiveDialog(p)}>
+                      <HandCoins className="w-3.5 h-3.5" /> Marcar como paga
+                    </Button>
+                  )}
                   {p.invoiceUrl && (
                     <a href={p.invoiceUrl} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-gray-600">
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -176,6 +229,64 @@ export function BillingTab({ organization }: BillingTabProps) {
           </div>
         )}
       </div>
+
+      {/* Dar baixa manual — cliente pagou fora do Asaas (Pix direto pro CNPJ
+          + comprovante por WhatsApp, dinheiro, etc). Usa receiveInCash no
+          Asaas, que dispara o webhook PAYMENT_RECEIVED e o próprio sistema
+          ativa o plano/avança o ciclo sozinho (ver rota .../receive) */}
+      <AlertDialog open={!!receivingPayment} onOpenChange={(open) => !open && setReceivingPayment(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Marcar cobrança como paga</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-4">
+                <p>
+                  Use quando a organização pagou fora do Asaas (Pix direto pro
+                  CNPJ + comprovante por WhatsApp, dinheiro, etc). O plano é
+                  renovado automaticamente assim que o Asaas processar.
+                </p>
+                <div className="space-y-2">
+                  <Label>Valor recebido (R$)</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={receiveValue}
+                    onChange={(e) => setReceiveValue(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Data do recebimento</Label>
+                  <Input
+                    type="date"
+                    value={receiveDate}
+                    onChange={(e) => setReceiveDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Observação (opcional)</Label>
+                  <Textarea
+                    value={receiveNotes}
+                    onChange={(e) => setReceiveNotes(e.target.value)}
+                    placeholder="Ex: Pix direto confirmado por WhatsApp em 26/12"
+                    rows={2}
+                  />
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={confirmingReceive}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={confirmingReceive || !(Number(receiveValue) > 0)}
+              onClick={(e) => { e.preventDefault(); confirmReceive() }}
+            >
+              {confirmingReceive ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
