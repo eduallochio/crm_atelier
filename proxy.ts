@@ -31,9 +31,34 @@ export default async function proxy(request: NextRequest) {
     return await updateSession(request).then((r) => r.supabaseResponse)
   }
 
-  const { supabaseResponse, user } = await updateSession(request)
+  const { supabaseResponse, user, error } = await updateSession(request)
   const isLoggedIn = !!user
   const isMaster   = user?.app_metadata?.is_master === true
+
+  // Diagnóstico temporário: login com Google às vezes volta deslogado para
+  // /login mesmo com o callback OAuth tendo confirmado sucesso nos logs do
+  // Supabase — sem nenhum erro visível em lugar nenhum. Se a navegação para
+  // cá veio direto do /auth/callback (marcado por um cookie de 30s, mais
+  // confiável que o header referer, que o navegador costuma omitir/trocar em
+  // navegação cross-origin) e mesmo assim não há sessão, loga o estado dos
+  // cookies e o erro de getUser() para achar a causa real.
+  const cameFromOAuthCallback = request.cookies.has('oauth_callback_marker')
+  if (cameFromOAuthCallback) {
+    supabaseResponse.cookies.delete('oauth_callback_marker')
+    if (!isLoggedIn) {
+      const { logServerError } = await import('@/lib/log-error')
+      logServerError(
+        'proxy:logged-out-after-oauth-callback',
+        new Error(error?.message ?? 'getUser() retornou null sem erro'),
+        {
+          path: nextUrl.pathname,
+          errorCode: error?.code,
+          errorStatus: error?.status,
+          cookieNames: request.cookies.getAll().map((c) => c.name),
+        }
+      ).catch(() => { /* não bloqueia a navegação */ })
+    }
+  }
 
   // Landing page: usuário logado vai ao dashboard
   if (nextUrl.pathname === '/') {

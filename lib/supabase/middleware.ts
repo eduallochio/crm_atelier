@@ -38,5 +38,5 @@ export async function updateSession(request: NextRequest) {
     await supabase.auth.signOut()
   }
 
-  return { supabaseResponse, user }
+  return { supabaseResponse, user, error }
 }

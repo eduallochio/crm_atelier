@@ -53,7 +53,14 @@ export async function GET(request: NextRequest) {
       if (userId) {
         notifyFirstLoginIfNeeded(userId).catch(() => { /* não bloqueia o login */ })
       }
-      return NextResponse.redirect(`${baseUrl}${next}`)
+      const response = NextResponse.redirect(`${baseUrl}${next}`)
+      // Diagnóstico temporário: marca que a próxima navegação veio de um
+      // callback OAuth bem-sucedido, para o proxy.ts conseguir detectar se o
+      // usuário volta deslogado mesmo assim — não dá pra usar o header
+      // referer pra isso (removido/trocado pelo navegador em boa parte das
+      // navegações cross-origin, inclusive possivelmente neste bug).
+      response.cookies.set('oauth_callback_marker', '1', { maxAge: 30, httpOnly: true, sameSite: 'lax', path: '/' })
+      return response
     }
 
     // Diagnóstico temporário: exchangeCodeForSession falhando de forma
