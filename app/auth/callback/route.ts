@@ -86,7 +86,16 @@ export async function GET(request: NextRequest) {
       errorName: error.name,
       hasSession: !!data.session,
       hasUser: !!data.user,
-      cookieNames: cookieStore.getAll().map((c) => c.name),
+      // Tamanhos/prefixos (nunca o valor inteiro) do cookie do code verifier,
+      // pra descartar/confirmar corrupção de valor (ex: truncamento) em vez
+      // de ausência — o cookie aparece em cookieNames, então não está
+      // faltando; o decodeChunkedCookieValue do @supabase/ssr trata qualquer
+      // falha de decode/JSON.parse como "ausente", daí o mesmo erro.
+      cookies: cookieStore.getAll().map((c) => ({
+        name: c.name,
+        len: c.value.length,
+        prefix: c.value.slice(0, 12),
+      })),
       host: request.headers.get('host'),
       forwardedHost: request.headers.get('x-forwarded-host'),
     }).catch(() => { /* não bloqueia o redirect */ })
