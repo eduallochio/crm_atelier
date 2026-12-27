@@ -43,13 +43,25 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
+      const userId = data.user?.id
+
+      // No primeiro login via Google, o profile só existe depois do trigger
+      // handle_new_user (assíncrono em relação ao INSERT em auth.users) —
+      // sem essa espera, o redirect pra /dashboard chega antes do trigger
+      // terminar, getSessionUser() não acha o profile, e a pessoa "parece"
+      // deslogada mesmo com sessão válida (mesmo padrão de espera já usado
+      // no cadastro por email/senha em app/(auth)/actions.ts). Isso explica
+      // por que cadastros via Google usavam o sistema bem menos depois.
+      if (userId) {
+        await waitForProfile(userId)
+      }
+
       // Login social (Google) cria organização + profile pelo trigger
       // handle_new_user, mas não passa pelo formulário de cadastro (app/
       // (auth)/actions.ts), que é o único lugar que disparava o email de
       // boas-vindas e a notificação do Telegram — ficavam sempre sem enviar
       // para quem entrava direto com Google. Roda só no primeiro login
       // (profile criado há poucos segundos); não bloqueia o redirect.
-      const userId = data.user?.id
       if (userId) {
         notifyFirstLoginIfNeeded(userId).catch(() => { /* não bloqueia o login */ })
       }
@@ -78,6 +90,31 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.redirect(`${baseUrl}/login?error=oauth`)
+}
+
+// Aguarda até ~1.5s o trigger handle_new_user criar o profile (login
+// recorrente: já existe de cara, sai no primeiro loop sem atraso real).
+// Se esgotar as tentativas, segue o redirect mesmo assim — não trava a
+// pessoa indefinidamente por uma falha real do trigger; nesse caso raro
+// getSessionUser() ainda vai tratar como deslogado, igual ao sintoma atual.
+async function waitForProfile(userId: string) {
+  const { db } = await import('@/lib/db')
+  const { profiles } = await import('@/lib/db/schema')
+  const { eq } = await import('drizzle-orm')
+
+  for (let i = 0; i < 5; i++) {
+    const [profile] = await db
+      .select({ id: profiles.id })
+      .from(profiles)
+      .where(eq(profiles.id, userId))
+      .limit(1)
+    if (profile) return
+    await new Promise((r) => setTimeout(r, 300))
+  }
+
+  logServerError('auth/callback:profile-not-ready', new Error('profile não encontrado após espera'), {
+    userId,
+  }).catch(() => { /* não bloqueia o redirect */ })
 }
 
 // Dispara boas-vindas (email + Telegram) só quando o profile do usuário foi
