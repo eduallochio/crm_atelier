@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meu-atelier-v2'
+const CACHE_NAME = 'meu-atelier-v3'
 
 // Recursos estáticos para cache offline
 const STATIC_ASSETS = [
@@ -30,13 +30,21 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
 
-  // Não cachear API routes, autenticação, recursos externos nem pedidos parciais
-  // (vídeos pedem pedaços com Range e recebem 206, que o Cache não aceita)
+  // Não cachear API routes, recursos externos nem pedidos parciais (vídeos
+  // pedem pedaços com Range e recebem 206, que o Cache não aceita).
+  // Navegação de página inteira (request.mode === 'navigate') também fica de
+  // fora: um Service Worker interceptando via fetch() programático uma
+  // navegação que envolve um redirect com Set-Cookie (login por senha, ou o
+  // /auth/callback do Google trocando o code OAuth por sessão) é um padrão
+  // conhecido de perda silenciosa desses cookies — foi exatamente a causa do
+  // bug "PKCE code verifier not found" mesmo com o Supabase confirmando
+  // sucesso. Cache de assets estáticos (JS/CSS/imagens) continua ativo.
   if (
     request.method !== 'GET' ||
     request.headers.has('range') ||
     request.destination === 'video' ||
     request.destination === 'audio' ||
+    request.mode === 'navigate' ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/_next/') ||
     url.origin !== self.location.origin
