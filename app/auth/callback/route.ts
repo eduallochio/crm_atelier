@@ -86,6 +86,9 @@ export async function GET(request: NextRequest) {
       errorName: error.name,
       hasSession: !!data.session,
       hasUser: !!data.user,
+      cookieNames: cookieStore.getAll().map((c) => c.name),
+      host: request.headers.get('host'),
+      forwardedHost: request.headers.get('x-forwarded-host'),
     }).catch(() => { /* não bloqueia o redirect */ })
   }
 
