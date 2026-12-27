@@ -7,9 +7,13 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       auth: {
-        // Usa sessionStorage em vez de localStorage.
-        // A sessão é descartada ao fechar o browser ou a aba.
-        storage: typeof window !== 'undefined' ? window.sessionStorage : undefined,
+        // createBrowserClient ignora `storage` customizado e sempre usa
+        // cookies (ver @supabase/ssr) — mas esse override estava presente
+        // durante a investigação do bug "PKCE code verifier not found"
+        // (cookie do code verifier chegando com valor vazio no callback).
+        // Removido como teste dirigido: se o SDK real tiver algum efeito
+        // colateral não documentado com storage customizado durante o
+        // fluxo OAuth, isso elimina a variável.
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
