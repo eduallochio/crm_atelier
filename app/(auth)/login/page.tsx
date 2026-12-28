@@ -8,7 +8,6 @@ import { Check } from 'lucide-react'
 import { loginSchema, type LoginInput } from '@/lib/validations/auth'
 import { toast } from 'sonner'
 import { login } from '../actions'
-import { createClient } from '@/lib/supabase/client'
 import AuthShell, { EyeIcon, GoogleIcon } from '@/components/auth/auth-shell'
 
 const FEATURES = [
@@ -20,7 +19,6 @@ const FEATURES = [
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   const {
@@ -51,17 +49,17 @@ export default function LoginPage() {
     }
   }
 
-  const onGoogle = async () => {
-    setIsGoogleLoading(true)
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-        queryParams: { access_type: 'offline', prompt: 'consent' },
-      },
-    })
-    if (error) { toast.error('Erro ao iniciar login com Google.'); setIsGoogleLoading(false) }
+  // Login com Google temporariamente desativado — bug intermitente em
+  // investigação faz o code verifier do PKCE chegar vazio no callback,
+  // deixando a pessoa sem conseguir entrar mesmo com a conta criada. Quem já
+  // tem conta só-Google destrava pelo fluxo de recuperação de senha (que já
+  // funciona com adminSupabase.auth.admin.generateLink, independente de
+  // provider) informando o mesmo e-mail da conta Google.
+  const onGoogle = () => {
+    toast.error(
+      'Login com Google temporariamente indisponível. Use seu e-mail e senha para entrar. Se você criou sua conta pelo Google e nunca definiu uma senha, clique em "Esqueci minha senha" informando o mesmo e-mail da sua conta Google.',
+      { duration: 10000 }
+    )
   }
 
   return (
@@ -148,11 +146,11 @@ export default function LoginPage() {
         <button
           type="button"
           className="lp-btn-google"
-          disabled={isGoogleLoading || isLoading}
+          disabled={isLoading}
           onClick={onGoogle}
         >
-          {isGoogleLoading ? <span className="lp-spinner dark" aria-hidden="true" /> : <GoogleIcon />}
-          {isGoogleLoading ? 'Redirecionando...' : 'Entrar com Google'}
+          <GoogleIcon />
+          Entrar com Google
         </button>
 
         <p className="lp-register">

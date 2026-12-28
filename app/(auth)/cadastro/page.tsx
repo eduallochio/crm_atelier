@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import AuthShell, { EyeIcon, GoogleIcon } from '@/components/auth/auth-shell'
 import { signup } from '../actions'
-import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { useTrack, usePageView } from '@/hooks/use-track'
 import { buscarCnpj, isAtiva, getTelefone } from '@/lib/services/brasilcnpj'
@@ -84,7 +83,6 @@ export default function CadastroPage() {
   const [showPass, setShowPass] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [terms, setTerms] = useState(false)
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isCnpjLoading, setIsCnpjLoading] = useState(false)
   const [cnpjFound, setCnpjFound] = useState(false)
@@ -144,17 +142,10 @@ export default function CadastroPage() {
     return Object.keys(e).length === 0
   }
 
-  async function onGoogle() {
-    setIsGoogleLoading(true)
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-        queryParams: { access_type: 'offline', prompt: 'consent' },
-      },
-    })
-    if (error) { toast.error('Erro ao iniciar cadastro com Google.'); setIsGoogleLoading(false) }
+  // Cadastro com Google temporariamente desativado — ver o mesmo comentário
+  // em app/(auth)/login/page.tsx.
+  function onGoogle() {
+    toast.error('Cadastro com Google temporariamente indisponível. Preencha os dados abaixo para criar sua conta com e-mail e senha.', { duration: 8000 })
   }
 
   // props de acessibilidade de um campo com possível erro
@@ -269,9 +260,9 @@ export default function CadastroPage() {
             <h1 ref={titleRef} tabIndex={-1} className="lp-title lp-serif">Crie sua<br /><em>conta</em></h1>
             <p className="lp-desc">Comece grátis em segundos.</p>
 
-            <button type="button" className="lp-btn-google" disabled={isGoogleLoading} onClick={onGoogle}>
-              {isGoogleLoading ? <span className="lp-spinner dark" aria-hidden="true" /> : <GoogleIcon />}
-              {isGoogleLoading ? 'Redirecionando...' : 'Cadastrar com Google'}
+            <button type="button" className="lp-btn-google" onClick={onGoogle}>
+              <GoogleIcon />
+              Cadastrar com Google
             </button>
 
             <div className="lp-or"><span>ou preencha os dados</span></div>
