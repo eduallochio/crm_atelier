@@ -37,6 +37,14 @@ const nextConfig: NextConfig = {
   // Desabilita sourcemaps em produção — evita expor lógica de negócio
   productionBrowserSourceMaps: false,
 
+  // emails/*.html são lidos via fs.readFileSync em runtime (lib/email/index.ts),
+  // não importados — o Next.js não os traça automaticamente para o bundle
+  // serverless, causando ENOENT em produção (funcionava só em dev, onde o
+  // diretório existe no disco local). Afeta toda rota que envia email.
+  outputFileTracingIncludes: {
+    '/*': ['./emails/**/*'],
+  },
+
   images: {
     remotePatterns: [
       {
