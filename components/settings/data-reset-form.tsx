@@ -29,8 +29,11 @@ export function DataResetForm() {
         <ShieldAlert className="h-4 w-4" />
         <AlertTitle>Ação irreversível</AlertTitle>
         <AlertDescription>
-          Apagar dados aqui não pode ser desfeito. Escolha só os módulos que você realmente quer
-          zerar — as configurações do sistema e os usuários cadastrados não são afetados.
+          Apagar dados aqui não pode ser desfeito — não existe backup nem forma de recuperação
+          depois de concluído. O Meu Atelier Sistema não se responsabiliza pelos dados apagados
+          por essa ação: a responsabilidade é de quem confirmar a exclusão. Escolha só os módulos
+          que você realmente quer zerar — as configurações do sistema e os usuários cadastrados
+          não são afetados.
         </AlertDescription>
       </Alert>
       <DataResetDialog organizationName={me?.organizationName ?? ''} />

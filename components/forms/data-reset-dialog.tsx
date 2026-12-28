@@ -64,8 +64,10 @@ export function DataResetDialog({ organizationName }: DataResetDialogProps) {
           </DialogTitle>
           <DialogDescription>
             Apaga permanentemente os dados dos módulos selecionados. Configurações, usuários e o
-            cadastro da organização não são afetados. Essa ação não pode ser desfeita — considere
-            exportar seus dados antes, na aba &quot;Exportar Dados&quot;.
+            cadastro da organização não são afetados. Essa ação não pode ser desfeita e não existe
+            backup para recuperar os dados depois — considere exportar seus dados antes, na aba
+            &quot;Exportar Dados&quot;. O Meu Atelier Sistema não se responsabiliza pelos dados
+            apagados: ao confirmar, a responsabilidade pela exclusão é sua.
           </DialogDescription>
         </DialogHeader>
 
