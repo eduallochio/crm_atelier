@@ -275,12 +275,18 @@ export async function forgotPassword(formData: FormData) {
       email,
       options: { redirectTo: `${siteUrl}/redefinir-senha` },
     })
-    if (error) return { error: 'Erro ao enviar e-mail. Tente novamente.' }
+    if (error) {
+      const { logServerError } = await import('@/lib/log-error')
+      logServerError('forgotPassword:generateLink', error, { email }).catch(() => {})
+      return { error: 'Erro ao enviar e-mail. Tente novamente.' }
+    }
     if (linkData?.properties?.action_link) {
       const { sendRedefinirSenha } = await import('@/lib/email')
       await sendRedefinirSenha(email, linkData.properties.action_link)
     }
-  } catch {
+  } catch (err) {
+    const { logServerError } = await import('@/lib/log-error')
+    logServerError('forgotPassword:sendEmail', err, { email }).catch(() => {})
     return { error: 'Erro ao enviar e-mail. Tente novamente.' }
   }
 
