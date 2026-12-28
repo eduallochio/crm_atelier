@@ -7,12 +7,23 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { DataResetDialog } from '@/components/forms/data-reset-dialog'
 
 export function DataResetForm() {
-  const { data: me } = useQuery({
+  const { data: me, isLoading } = useQuery({
     queryKey: ['me'],
     queryFn: async () => { const r = await fetch('/api/me'); return r.ok ? r.json() : null },
   })
 
-  if (me && !me.isOwner) {
+  // Evita montar o dialog com organizationName vazio (ainda carregando, ou
+  // /api/me falhou) — o campo de confirmação por nome da organização depende
+  // desse valor não ser vazio para funcionar como proteção de verdade.
+  if (isLoading) {
+    return (
+      <Card className="p-6">
+        <p className="text-sm text-muted-foreground">Carregando...</p>
+      </Card>
+    )
+  }
+
+  if (!me || !me.isOwner) {
     return (
       <Card className="p-6">
         <div className="flex items-start gap-3 text-sm text-muted-foreground">
@@ -36,7 +47,7 @@ export function DataResetForm() {
           não são afetados.
         </AlertDescription>
       </Alert>
-      <DataResetDialog organizationName={me?.organizationName ?? ''} />
+      <DataResetDialog organizationName={me.organizationName ?? ''} />
     </Card>
   )
 }

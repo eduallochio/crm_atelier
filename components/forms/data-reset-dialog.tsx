@@ -31,7 +31,13 @@ export function DataResetDialog({ organizationName }: DataResetDialogProps) {
 
   const expanded = useMemo(() => expandDependencies(selected), [selected])
   const extra = expanded.filter((m) => !selected.includes(m))
-  const canConfirm = selected.length > 0 && confirmText.trim().toLowerCase() === organizationName.trim().toLowerCase()
+  // organizationName vem de /api/me (ainda carregando ou falho = ''). Exigir
+  // que não esteja vazio evita que ''.trim() === confirmText.trim() destrave
+  // o botão sem o usuário digitar nada, enquanto a query ainda não resolveu.
+  const canConfirm =
+    selected.length > 0 &&
+    organizationName.trim().length > 0 &&
+    confirmText.trim().toLowerCase() === organizationName.trim().toLowerCase()
 
   function toggleModule(mod: ResetModule, checked: boolean) {
     setSelected((prev) => (checked ? [...prev, mod] : prev.filter((m) => m !== mod)))

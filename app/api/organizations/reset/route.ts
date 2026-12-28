@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { sql } from 'drizzle-orm'
 import { requireAuth } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { resetModules, expandDependencies, type ResetModule } from '@/lib/data-reset'
@@ -31,6 +32,12 @@ export async function POST(request: Request) {
     const expandedModules = expandDependencies(modules)
 
     await db.transaction(async (tx) => {
+      // O pool global usa statement_timeout de 15s (lib/db/index.ts) para
+      // proteger contra queries travadas sob carga serverless — mas um reset
+      // em massa numa organização com muito histórico pode legitimamente
+      // levar mais que isso. SET LOCAL vale só para esta transação, revertendo
+      // sozinho ao fim dela, sem afetar as outras conexões do pool.
+      await tx.execute(sql`SET LOCAL statement_timeout = '120s'`)
       await resetModules(tx, user.organizationId, modules, { userId: user.id, userEmail: user.email })
     })
 
