@@ -45,7 +45,10 @@ export function useCreateCashier() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
       })
-      if (!res.ok) throw new Error('Erro ao criar caixa')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || 'Erro ao criar caixa')
+      }
       return res.json()
     },
     onSuccess: () => {
@@ -53,7 +56,7 @@ export function useCreateCashier() {
       toast.success('Caixa criado com sucesso!')
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao criar caixa: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
@@ -79,7 +82,7 @@ export function useUpdateCashier() {
       toast.success('Caixa atualizado com sucesso!')
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao atualizar caixa: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
@@ -90,14 +93,17 @@ export function useDeleteCashier() {
   return useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`/api/cashiers/${id}`, { method: 'DELETE' })
-      if (!res.ok) throw new Error('Erro ao excluir caixa')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || 'Erro ao excluir caixa')
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cashiers'] })
       toast.success('Caixa excluído com sucesso!')
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao excluir caixa: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
@@ -159,7 +165,10 @@ export function useOpenCashier(options: { silent?: boolean } = {}) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
       })
-      if (!res.ok) throw new Error('Erro ao abrir caixa')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || 'Erro ao abrir caixa')
+      }
       return res.json()
     },
     onSuccess: (data) => {
@@ -172,7 +181,7 @@ export function useOpenCashier(options: { silent?: boolean } = {}) {
       }
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao abrir caixa: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
@@ -197,7 +206,10 @@ export function useCloseCashier() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'fechado', saldo_real, saldo_esperado, observacoes_fechamento }),
       })
-      if (!res.ok) throw new Error('Erro ao fechar caixa')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || 'Erro ao fechar caixa')
+      }
       return res.json()
     },
     onSuccess: () => {
@@ -206,7 +218,7 @@ export function useCloseCashier() {
       toast.success('Caixa fechado com sucesso!')
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao fechar caixa: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
@@ -235,7 +247,10 @@ export function useCreateCashierMovement() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
       })
-      if (!res.ok) throw new Error('Erro ao registrar movimentação')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || 'Erro ao registrar movimentação')
+      }
       return res.json()
     },
     onSuccess: () => {
@@ -244,7 +259,7 @@ export function useCreateCashierMovement() {
       toast.success('Movimentação registrada com sucesso!')
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao registrar movimentação: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
@@ -275,7 +290,10 @@ export function useCreateCashierReconciliation() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(items),
       })
-      if (!res.ok) throw new Error('Erro ao salvar conferência')
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || 'Erro ao salvar conferência')
+      }
       return res.json()
     },
     onSuccess: () => {
@@ -283,7 +301,7 @@ export function useCreateCashierReconciliation() {
       toast.success('Conferência de caixa salva com sucesso!')
     },
     onError: (error: Error) => {
-      toast.error(`Erro ao salvar conferência: ${getErrorMessage(error)}`)
+      toast.error(getErrorMessage(error))
     },
   })
 }
