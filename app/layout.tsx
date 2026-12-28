@@ -5,23 +5,18 @@ import { Providers } from "@/components/providers";
 import { Toaster } from "sonner";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 
-// Separado em duas declarações (normal/italic) para contornar um bug do
-// Turbopack no Next.js 16.1 com next/font/google: múltiplos weight + múltiplos
-// style juntos quebram o build com "next/font/google queries have exactly one entry"
+// Só o estilo normal é carregado — nenhum CSS do projeto usa a variável
+// --font-cormorant-italic (o itálico visto na tela é sempre sintetizado pelo
+// navegador via font-style: italic sobre a fonte normal), então a declaração
+// italic era carga de fonte morta. Múltiplos weight nessa fonte também
+// quebravam o build com Turbopack ("next/font/google queries have exactly
+// one entry") — por isso o build de produção usa --webpack (package.json).
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
   style: ["normal"],
   variable: "--font-cormorant",
 });
-
-const cormorantItalic = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["italic"],
-  variable: "--font-cormorant-italic",
-});
-// nudge para invalidar cache de build da Vercel com módulo de fonte Turbopack obsoleto
 
 export const metadata: Metadata = {
   title: "Meu Atelier - Sistema de Gestão para Ateliês de Costura e Artesanato",
@@ -126,7 +121,7 @@ export default function RootLayout({
           `
         }} />
       </head>
-      <body className={`${cormorant.variable} ${cormorantItalic.variable} font-sans antialiased bg-background text-foreground`}>
+      <body className={`${cormorant.variable} font-sans antialiased bg-background text-foreground`}>
         <Providers>
           {children}
           <Toaster position="top-right" richColors />
