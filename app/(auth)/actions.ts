@@ -263,6 +263,13 @@ export async function forgotPassword(formData: FormData) {
 
   if (!email) return { error: 'Informe seu e-mail.' }
 
+  // Diagnóstico temporário: dois usuários relataram "Erro ao enviar e-mail"
+  // mesmo com generateLink confirmado 200 nos logs do Supabase Auth, e nada
+  // chegando em admin_error_logs nem no Resend — suspeita de exceção
+  // acontecendo antes do catch conseguir logar. console.error aparece nos
+  // runtime logs da Vercel independente do banco.
+  console.error('[forgotPassword] início', { email })
+
   try {
     const { createClient: createServiceClient } = await import('@supabase/supabase-js')
     const adminSupabase = createServiceClient(
@@ -275,18 +282,29 @@ export async function forgotPassword(formData: FormData) {
       email,
       options: { redirectTo: `${siteUrl}/redefinir-senha` },
     })
+    console.error('[forgotPassword] generateLink retornou', {
+      hasError: !!error,
+      errorMessage: error?.message,
+      hasActionLink: !!linkData?.properties?.action_link,
+    })
     if (error) {
       const { logServerError } = await import('@/lib/log-error')
-      logServerError('forgotPassword:generateLink', error, { email }).catch(() => {})
+      await logServerError('forgotPassword:generateLink', error, { email }).catch((e) =>
+        console.error('[forgotPassword] logServerError falhou (generateLink)', e)
+      )
       return { error: 'Erro ao enviar e-mail. Tente novamente.' }
     }
     if (linkData?.properties?.action_link) {
       const { sendRedefinirSenha } = await import('@/lib/email')
       await sendRedefinirSenha(email, linkData.properties.action_link)
+      console.error('[forgotPassword] sendRedefinirSenha concluído sem lançar')
     }
   } catch (err) {
+    console.error('[forgotPassword] catch acionado', err)
     const { logServerError } = await import('@/lib/log-error')
-    logServerError('forgotPassword:sendEmail', err, { email }).catch(() => {})
+    await logServerError('forgotPassword:sendEmail', err, { email }).catch((e) =>
+      console.error('[forgotPassword] logServerError falhou (sendEmail)', e)
+    )
     return { error: 'Erro ao enviar e-mail. Tente novamente.' }
   }
 
