@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Bell, Building2, CreditCard, DollarSign, Download, FileText, Settings, Users } from 'lucide-react'
+import { AlertTriangle, Bell, Building2, CreditCard, DollarSign, Download, FileText, Settings, Users } from 'lucide-react'
 import { Header } from '@/components/layouts/header'
 import { HelpSectionLink } from '@/components/layouts/help-section-link'
 import { OrganizationSettingsForm } from '@/components/settings/organization-settings-form'
@@ -14,6 +14,7 @@ import { SystemSettingsForm } from '@/components/settings/system-settings-form'
 import { UsersManagementForm } from '@/components/settings/users-management-form'
 import { SubscriptionSettingsForm } from '@/components/settings/subscription-settings-form'
 import { ExportDataForm } from '@/components/settings/export-data-form'
+import { DataResetForm } from '@/components/settings/data-reset-form'
 import { MASTER_DETAIL_CSS } from '@/components/dashboard/master-detail-css'
 
 const SECTIONS = [
@@ -25,6 +26,7 @@ const SECTIONS = [
   { key: 'sistema', label: 'Sistema', icon: Settings, title: 'Preferências do sistema', desc: 'Formatos de data e moeda, caixa e módulos ligados.', Form: SystemSettingsForm },
   { key: 'assinatura', label: 'Assinatura', icon: CreditCard, title: 'Assinatura e pagamento', desc: 'Seu plano, o uso dos recursos e o upgrade quando precisar.', Form: SubscriptionSettingsForm },
   { key: 'exportar', label: 'Exportar Dados', icon: Download, title: 'Exportar Dados', desc: 'Baixe uma cópia completa de todos os dados do seu ateliê.', Form: ExportDataForm },
+  { key: 'zona-de-risco', label: 'Zona de Risco', icon: AlertTriangle, title: 'Zona de Risco', desc: 'Apagar dados do seu ateliê de forma permanente.', Form: DataResetForm },
 ] as const
 
 /** Seções à esquerda (no celular, em abas roláveis), o formulário da seção à direita; a seção fica na URL (?tab=) */

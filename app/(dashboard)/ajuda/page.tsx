@@ -602,6 +602,7 @@ export default function AjudaPage() {
                   ['Sistema', 'Formato de data e moeda, caixa e os módulos ligados, como o controle de estoque.'],
                   ['Assinatura', 'O seu plano, o uso dos recursos, o upgrade, a data da próxima renovação e a troca entre boleto e cartão de crédito (assinaturas por PIX ainda não trocam por aqui).'],
                   ['Exportar Dados', 'Baixe num único Excel todos os dados do ateliê — clientes, serviços, ordens, financeiro, fornecedores, estoque e caixa. Disponível só para o proprietário da conta.'],
+                  ['Zona de Risco', 'Apague permanentemente os dados de módulos escolhidos (clientes, ordens, financeiro, estoque, fornecedores) para recomeçar do zero. Configurações e usuários não são afetados, e a ação não pode ser desfeita — disponível só para o proprietário da conta.'],
                 ].map(([t, d]) => (
                   <div key={t} className="aj-card p-3.5">
                     <p className="text-[14.5px] font-semibold text-foreground">{t}</p>
