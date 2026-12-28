@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import Joyride, { type CallBackProps, STATUS, type Step } from 'react-joyride'
+import { Joyride, type EventData, STATUS, type Step } from 'react-joyride'
 import {
   Dialog,
   DialogContent,
@@ -66,7 +66,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-dashboard"]',
@@ -79,7 +79,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-clientes"]',
@@ -92,7 +92,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-servicos"]',
@@ -105,7 +105,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-ordens"]',
@@ -118,7 +118,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-financeiro"]',
@@ -131,7 +131,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-estoque"]',
@@ -150,7 +150,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="nav-configuracoes"]',
@@ -163,7 +163,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'right',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: '[data-tour="user-menu"]',
@@ -176,7 +176,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'bottom-end',
-    disableBeacon: true,
+    skipBeacon: true,
   },
   {
     target: 'body',
@@ -195,7 +195,7 @@ const steps: Step[] = [
       </div>
     ),
     placement: 'center',
-    disableBeacon: true,
+    skipBeacon: true,
   },
 ]
 
@@ -226,7 +226,7 @@ export function AppTour() {
     setRun(true)
   }, [])
 
-  const handleCallback = useCallback((data: CallBackProps) => {
+  const handleEvent = useCallback((data: EventData) => {
     const { status } = data
     if (([STATUS.FINISHED, STATUS.SKIPPED] as string[]).includes(status)) {
       localStorage.setItem(TOUR_KEY, 'true')
@@ -243,30 +243,34 @@ export function AppTour() {
         steps={steps}
         run={run}
         continuous
-        showProgress
-        showSkipButton
-        disableOverlayClose
         scrollToFirstStep
-        spotlightClicks={false}
-        callback={handleCallback}
+        onEvent={handleEvent}
+        options={{
+          showProgress: true,
+          buttons: ['skip', 'primary'],
+          overlayClickAction: false,
+          // v2 tinha spotlightClicks={false} (clique no elemento em destaque
+          // NÃO passava); blockTargetInteraction é invertido: true preserva
+          // esse comportamento (ver guia de migração do react-joyride v3)
+          blockTargetInteraction: true,
+          spotlightRadius: 10,
+          primaryColor: '#6366f1',
+          backgroundColor: '#ffffff',
+          textColor: '#111827',
+          arrowColor: '#ffffff',
+          overlayColor: 'rgba(0,0,0,0.5)',
+          zIndex: 10000,
+        }}
         locale={{
           back: 'Voltar',
           close: 'Fechar',
           last: 'Concluir',
           next: 'Próximo',
-          nextLabelWithProgress: 'Próximo ({step} de {steps})',
+          nextWithProgress: 'Próximo ({step} de {steps})',
           open: 'Abrir',
           skip: 'Pular tour',
         }}
         styles={{
-          options: {
-            primaryColor: '#6366f1',
-            backgroundColor: '#ffffff',
-            textColor: '#111827',
-            arrowColor: '#ffffff',
-            overlayColor: 'rgba(0,0,0,0.5)',
-            zIndex: 10000,
-          },
           tooltip: {
             borderRadius: 12,
             padding: '20px 24px',
@@ -276,7 +280,7 @@ export function AppTour() {
           tooltipContent: {
             padding: 0,
           },
-          buttonNext: {
+          buttonPrimary: {
             borderRadius: 8,
             fontSize: 13,
             fontWeight: 600,
@@ -301,9 +305,6 @@ export function AppTour() {
             color: '#9ca3af',
             width: 16,
             height: 16,
-          },
-          spotlight: {
-            borderRadius: 10,
           },
         }}
       />
