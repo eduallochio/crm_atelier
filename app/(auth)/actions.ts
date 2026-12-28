@@ -277,10 +277,12 @@ export async function forgotPassword(formData: FormData) {
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     )
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+    const redirectTo = `${siteUrl}/redefinir-senha`
+    console.error('[forgotPassword] redirectTo usado', { siteUrl, redirectTo })
     const { data: linkData, error } = await adminSupabase.auth.admin.generateLink({
       type: 'recovery',
       email,
-      options: { redirectTo: `${siteUrl}/redefinir-senha` },
+      options: { redirectTo },
     })
     console.error('[forgotPassword] generateLink retornou', {
       hasError: !!error,
