@@ -3,16 +3,17 @@
 import { useEffect, useState, useCallback } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { 
-  Activity, 
-  User, 
+import {
+  Activity,
+  User,
   Users,
-  FileText, 
-  CreditCard, 
+  FileText,
+  CreditCard,
   Settings,
   TrendingUp,
   UserPlus,
-  Trash2
+  Trash2,
+  AlertTriangle
 } from 'lucide-react'
 
 interface ActivityLog {
@@ -55,6 +56,7 @@ export function ActivityTab({ organizationId }: ActivityTabProps) {
   }, [fetchActivities])
 
   const getActionIcon = (action: string) => {
+    if (action === 'bulk_reset') return <AlertTriangle className="w-4 h-4" />
     if (action.includes('user')) return <User className="w-4 h-4" />
     if (action.includes('subscription') || action.includes('plan')) return <CreditCard className="w-4 h-4" />
     if (action.includes('client')) return <Users className="w-4 h-4" />
@@ -67,6 +69,11 @@ export function ActivityTab({ organizationId }: ActivityTabProps) {
   }
 
   const getActionColor = (action: string) => {
+    // Reset em massa (Zona de Risco) é mais grave que uma exclusão individual
+    // — cor própria pra se destacar na timeline em vez do vermelho padrão
+    if (action === 'bulk_reset') {
+      return 'bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400'
+    }
     if (action.includes('created') || action.includes('upgrade')) {
       return 'bg-green-100 dark:bg-green-950 text-green-600 dark:text-green-400'
     }

@@ -3,6 +3,7 @@ import { requireMasterFast } from '@/lib/auth/session'
 import { db } from '@/lib/db'
 import { adminLogs, orgDeletionLog } from '@/lib/db/schema'
 import { eq, desc } from 'drizzle-orm'
+import { MODULE_LABELS, type ResetModule } from '@/lib/data-reset-shared'
 
 const RESOURCE_LABEL: Record<string, string> = {
   service_order: 'Ordem de serviço',
@@ -52,8 +53,29 @@ export async function GET(
       // Exclusões feitas pelos próprios usuários da organização — fonte
       // separada de admin_logs (que só cobre ações do painel master)
       const deletionResult = deletionRows.map((r) => {
-        const label = RESOURCE_LABEL[r.resourceType] ?? r.resourceType
         const snapshot = r.snapshot as Record<string, unknown>
+
+        // Reset em massa (Zona de Risco) tem descrição própria, listando os
+        // módulos apagados, em vez do formato "recurso + identificador" usado
+        // pelas exclusões individuais abaixo
+        if (r.resourceType === 'bulk_reset') {
+          const expandedModules = (snapshot?.expandedModules as ResetModule[] | undefined) ?? []
+          const modulesLabel = expandedModules.map((m) => MODULE_LABELS[m] ?? m).join(', ')
+          return {
+            id:            r.id,
+            action:        'bulk_reset',
+            resource_type: r.resourceType,
+            resource_id:   r.resourceId,
+            description:   modulesLabel
+              ? `Reset de dados da organização: ${modulesLabel}`
+              : 'Reset de dados da organização',
+            admin_email:   r.userEmail,
+            details_json:  snapshot,
+            created_at:    r.createdAt,
+          }
+        }
+
+        const label = RESOURCE_LABEL[r.resourceType] ?? r.resourceType
         // Cada tipo de recurso guarda um identificador amigável diferente no
         // snapshot (número da OS, nome do cliente/caixa, descrição da conta...)
         const identifier = snapshot?.numero != null
