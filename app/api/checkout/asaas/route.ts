@@ -86,6 +86,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Organização já possui este plano' }, { status: 400 })
     }
 
+    // PIX é cobrança avulsa no Asaas (ver comentário mais abaixo) e o Asaas
+    // exige CPF/CNPJ no cliente para aceitar esse billingType — sem isso a
+    // API rejeita com "invalid_object" (CPF ou CNPJ do cliente obrigatório)
+    if (billing_type === 'PIX' && !org.cnpj) {
+      return NextResponse.json({
+        error: 'Para pagar via PIX, cadastre o CNPJ ou CPF do ateliê em Configurações antes de continuar.',
+      }, { status: 400 })
+    }
+
     // Evita gerar uma 2ª cobrança/assinatura PIX enquanto a 1ª ainda não
     // confirmou (ex: usuário clicou duas vezes) — PIX não tem subscription
     // no Asaas para checar status, então usa o status já persistido aqui
