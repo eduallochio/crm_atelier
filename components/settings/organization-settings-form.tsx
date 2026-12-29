@@ -515,10 +515,10 @@ export function OrganizationSettingsForm() {
         </div>
 
         {isEditing && (
-          <div className="flex justify-end gap-2 pt-4 border-t">
-            <Button 
-              type="button" 
-              variant="outline" 
+          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2 border-t bg-card px-6 py-4">
+            <Button
+              type="button"
+              variant="outline"
               onClick={handleCancel}
               disabled={updateSettings.isPending}
             >

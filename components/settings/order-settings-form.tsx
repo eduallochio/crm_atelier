@@ -388,9 +388,9 @@ export function OrderSettingsForm() {
           </div>
         </div>
 
-        <div className="flex justify-end pt-4">
-          <Button 
-            type="submit" 
+        <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end border-t bg-card px-6 py-4">
+          <Button
+            type="submit"
             disabled={updateSettings.isPending || !settings?.organization_id}
           >
             {updateSettings.isPending ? (

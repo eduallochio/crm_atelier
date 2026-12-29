@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Cookie, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
@@ -9,6 +9,7 @@ type Consent = 'accepted' | 'necessary'
 
 export function CookieConsentBanner() {
   const [show, setShow] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const consent = localStorage.getItem('cookie-consent')
@@ -17,6 +18,27 @@ export function CookieConsentBanner() {
       return () => clearTimeout(timer)
     }
   }, [])
+
+  // Expõe a altura do banner como variável CSS global — o <main> do
+  // dashboard usa isso para reservar espaço no rodapé enquanto o banner
+  // está visível, evitando que ele cubra botões fixos no fim da tela
+  // (ex.: "Salvar" em Configurações) em telas de celular.
+  useEffect(() => {
+    if (!show) {
+      document.documentElement.style.setProperty('--cookie-banner-height', '0px')
+      return
+    }
+    const el = ref.current
+    if (!el) return
+    const update = () => document.documentElement.style.setProperty('--cookie-banner-height', `${el.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.setProperty('--cookie-banner-height', '0px')
+    }
+  }, [show])
 
   const save = (value: Consent) => {
     localStorage.setItem('cookie-consent', value)
@@ -27,7 +49,7 @@ export function CookieConsentBanner() {
   if (!show) return null
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50">
+    <div ref={ref} className="fixed bottom-0 left-0 right-0 z-50">
       <div className="bg-gray-950 border-t border-gray-800 shadow-2xl">
         <div className="max-w-6xl mx-auto px-4 py-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

@@ -176,7 +176,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <CashierAutomation />
           <RenewalReminder />
           <ProCelebrationWatcher />
-          <main className="flex-1 overflow-y-auto lg:ml-64 bg-muted/30">
+          {/* paddingBottom reserva o espaço do banner de cookies (ver
+              cookie-consent-banner.tsx) enquanto ele estiver visível, para
+              que não cubra conteúdo/botões no fim da página em mobile */}
+          <main className="flex-1 overflow-y-auto lg:ml-64 bg-muted/30" style={{ paddingBottom: 'var(--cookie-banner-height, 0px)' }}>
             {children}
           </main>
         </div>

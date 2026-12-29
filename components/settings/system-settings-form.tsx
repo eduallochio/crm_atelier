@@ -452,7 +452,7 @@ export function SystemSettingsForm() {
         </div>
 
         {/* Botões de Ação */}
-        <div className="flex justify-end gap-3 pt-4 border-t border-border">
+        <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-3 border-t border-border bg-card px-6 py-4">
           <Button
             type="button"
             variant="outline"
