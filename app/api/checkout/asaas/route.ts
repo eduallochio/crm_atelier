@@ -14,6 +14,27 @@ import {
   getPixQrCode,
 } from '@/lib/asaas'
 import { format } from 'date-fns'
+import { notificarTelegram } from '@/lib/telegram'
+
+// Centraliza toda rejeição do checkout (validação ou erro do Asaas) num único
+// ponto — além de responder ao cliente, avisa o Telegram do time, que hoje só
+// recebe aviso de novo registro/pagamento confirmado, nunca de uma venda
+// perdida por rejeição
+function rejectCheckout(
+  status: number,
+  error: string,
+  ctx: { orgName?: string; billingType?: string; plan?: string; errorCode?: string },
+) {
+  const linhaOrg = ctx.orgName ? `🏪 ${ctx.orgName}\n` : ''
+  const linhaPlano = ctx.plan ? `📦 Plano: ${ctx.plan}${ctx.billingType ? ` (${ctx.billingType})` : ''}\n` : ''
+  notificarTelegram(
+    `❌ <b>Assinatura recusada</b>\n${linhaOrg}${linhaPlano}✏️ ${error}`
+  ).catch(() => {})
+  return NextResponse.json(
+    { error, ...(ctx.errorCode && { error_code: ctx.errorCode }) },
+    { status },
+  )
+}
 
 // POST /api/checkout/asaas
 // Cria (ou reutiliza) cliente no Asaas e gera assinatura
@@ -48,15 +69,15 @@ export async function POST(req: NextRequest) {
 
     const ALLOWED_BILLING_TYPES = ['PIX', 'CREDIT_CARD']
     if (!billing_type || !ALLOWED_BILLING_TYPES.includes(billing_type)) {
-      return NextResponse.json({ error: 'Método de pagamento inválido' }, { status: 400 })
+      return rejectCheckout(400, 'Método de pagamento inválido', { plan })
     }
 
     if (billing_type === 'CREDIT_CARD') {
       if (!card_holder_name || !card_number || !card_expiry_month || !card_expiry_year || !card_ccv) {
-        return NextResponse.json({ error: 'Dados do cartão incompletos' }, { status: 400 })
+        return rejectCheckout(400, 'Dados do cartão incompletos', { billingType: billing_type, plan })
       }
       if (!card_holder_cpf) {
-        return NextResponse.json({ error: 'CPF do titular é obrigatório para pagamento com cartão' }, { status: 400 })
+        return rejectCheckout(400, 'CPF do titular é obrigatório para pagamento com cartão', { billingType: billing_type, plan })
       }
     }
 
@@ -79,29 +100,33 @@ export async function POST(req: NextRequest) {
       .limit(1)
 
     if (!org) {
-      return NextResponse.json({ error: 'Organização não encontrada' }, { status: 404 })
+      return rejectCheckout(404, 'Organização não encontrada', { billingType: billing_type, plan })
     }
 
     if (org.plan === plan) {
-      return NextResponse.json({ error: 'Organização já possui este plano' }, { status: 400 })
+      return rejectCheckout(400, 'Organização já possui este plano', { orgName: org.name, billingType: billing_type, plan })
     }
 
     // PIX é cobrança avulsa no Asaas (ver comentário mais abaixo) e o Asaas
     // exige CPF/CNPJ no cliente para aceitar esse billingType — sem isso a
     // API rejeita com "invalid_object" (CPF ou CNPJ do cliente obrigatório)
     if (billing_type === 'PIX' && !org.cnpj) {
-      return NextResponse.json({
-        error: 'Para pagar via PIX, cadastre o CNPJ ou CPF do ateliê em Configurações antes de continuar.',
-      }, { status: 400 })
+      return rejectCheckout(
+        400,
+        'Para pagar via PIX, cadastre o CNPJ ou CPF do ateliê em Configurações antes de continuar.',
+        { orgName: org.name, billingType: billing_type, plan },
+      )
     }
 
     // Evita gerar uma 2ª cobrança/assinatura PIX enquanto a 1ª ainda não
     // confirmou (ex: usuário clicou duas vezes) — PIX não tem subscription
     // no Asaas para checar status, então usa o status já persistido aqui
     if (org.asaasBillingType === 'PIX' && org.subscriptionStatus === 'active') {
-      return NextResponse.json({
-        error: 'Você já possui uma assinatura ativa. Entre em contato com o suporte para alterá-la.',
-      }, { status: 409 })
+      return rejectCheckout(
+        409,
+        'Você já possui uma assinatura ativa. Entre em contato com o suporte para alterá-la.',
+        { orgName: org.name, billingType: billing_type, plan },
+      )
     }
 
     // Evita criar uma segunda assinatura no Asaas quando já existe uma ativa
@@ -111,13 +136,11 @@ export async function POST(req: NextRequest) {
       try {
         const existingSub = await getSubscription(org.asaasSubscriptionId)
         if (existingSub.status === 'ACTIVE') {
-          const { notificarTelegram } = await import('@/lib/telegram')
-          await notificarTelegram(
-            `⚠️ <b>Checkout bloqueado — assinatura duplicada</b>\n🏪 ${org.name}\n🆔 ${org.id}\n📋 Assinatura existente: ${org.asaasSubscriptionId}`
-          ).catch(() => {})
-          return NextResponse.json({
-            error: 'Você já possui uma assinatura ativa. Cancele-a antes de criar uma nova, ou entre em contato com o suporte.',
-          }, { status: 409 })
+          return rejectCheckout(
+            409,
+            'Você já possui uma assinatura ativa. Cancele-a antes de criar uma nova, ou entre em contato com o suporte.',
+            { orgName: org.name, billingType: billing_type, plan },
+          )
         }
       } catch {
         // Assinatura não encontrada no Asaas (ex: removida manualmente) — segue o checkout normalmente
@@ -132,7 +155,7 @@ export async function POST(req: NextRequest) {
       .limit(1)
 
     if (!planRow) {
-      return NextResponse.json({ error: 'Plano inválido' }, { status: 400 })
+      return rejectCheckout(400, 'Plano inválido', { orgName: org.name, billingType: billing_type, plan })
     }
 
     const monthlyPrice   = parseFloat(planRow.price)
@@ -148,7 +171,7 @@ export async function POST(req: NextRequest) {
       : monthlyPrice
 
     if (!basePrice) {
-      return NextResponse.json({ error: 'Preço do plano não configurado' }, { status: 400 })
+      return rejectCheckout(400, 'Preço do plano não configurado', { orgName: org.name, billingType: billing_type, plan })
     }
 
     // Aplicar cupom se informado
@@ -168,18 +191,18 @@ export async function POST(req: NextRequest) {
         .limit(1)
 
       if (!found || !found.isActive) {
-        return NextResponse.json({ error: 'Cupom inválido ou inativo' }, { status: 400 })
+        return rejectCheckout(400, 'Cupom inválido ou inativo', { orgName: org.name, billingType: billing_type, plan })
       }
       if (found.expiresAt && new Date(found.expiresAt) < new Date()) {
-        return NextResponse.json({ error: 'Cupom expirado' }, { status: 400 })
+        return rejectCheckout(400, 'Cupom expirado', { orgName: org.name, billingType: billing_type, plan })
       }
       if (found.maxUses != null && (found.usesCount ?? 0) >= found.maxUses) {
-        return NextResponse.json({ error: 'Cupom esgotado' }, { status: 400 })
+        return rejectCheckout(400, 'Cupom esgotado', { orgName: org.name, billingType: billing_type, plan })
       }
       // Comparação case-insensitive — ver mesmo ajuste em /api/coupons/validate
       const applicable = found.applicablePlans as string[] | null
       if (applicable && applicable.length > 0 && !applicable.some(p => p.toLowerCase() === plan.toLowerCase())) {
-        return NextResponse.json({ error: 'Cupom não aplicável a este plano' }, { status: 400 })
+        return rejectCheckout(400, 'Cupom não aplicável a este plano', { orgName: org.name, billingType: billing_type, plan })
       }
 
       // Bloqueia reuso do mesmo cupom pelo mesmo CPF/CNPJ, mesmo em outra organização
@@ -194,7 +217,7 @@ export async function POST(req: NextRequest) {
           .limit(1)
 
         if (alreadyUsed) {
-          return NextResponse.json({ error: 'Este cupom já foi utilizado com este CPF/CNPJ' }, { status: 400 })
+          return rejectCheckout(400, 'Este cupom já foi utilizado com este CPF/CNPJ', { orgName: org.name, billingType: billing_type, plan })
         }
       }
 
@@ -431,15 +454,16 @@ export async function POST(req: NextRequest) {
     // amigável) para o frontend trocar automaticamente para cartão em vez
     // de só mostrar um erro genérico e perder a venda.
     if (msg.includes('invalid_billingType') && msg.includes('chave Pix')) {
-      return NextResponse.json({
-        error: 'PIX temporariamente indisponível. Tente pagar com cartão de crédito.',
-        error_code: 'PIX_UNAVAILABLE',
-      }, { status: 503 })
+      return rejectCheckout(
+        503,
+        'PIX temporariamente indisponível. Tente pagar com cartão de crédito.',
+        { billingType: billing_type, plan, errorCode: 'PIX_UNAVAILABLE' },
+      )
     }
     // Expõe a mensagem do Asaas para facilitar diagnóstico
     const friendly = msg.includes('Asaas')
       ? `Erro no gateway de pagamento: ${msg.split('→')[1]?.trim() ?? msg}`
       : 'Erro interno ao processar checkout'
-    return NextResponse.json({ error: friendly }, { status: 500 })
+    return rejectCheckout(500, friendly, { billingType: billing_type, plan })
   }
 }
