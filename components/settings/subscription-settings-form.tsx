@@ -162,6 +162,7 @@ export function SubscriptionSettingsForm() {
   const [submitting, setSubmitting] = useState(false)
   const [upgradingCycle, setUpgradingCycle] = useState(false)
   const [pixData, setPixData] = useState<{ encodedImage: string; payload: string; expirationDate: string } | null>(null)
+  const [pixUnavailable, setPixUnavailable] = useState(false)
   const [autoLaunch, setAutoLaunch] = useState(false)
   const [savingAutoLaunch, setSavingAutoLaunch] = useState(false)
 
@@ -445,12 +446,12 @@ export function SubscriptionSettingsForm() {
       const errorData = (err as Error & { errorData?: { error_code?: string } }).errorData
       if (errorData?.error_code === 'PIX_UNAVAILABLE') {
         // Conta Asaas com chave Pix temporariamente sem vinculação (ver
-        // admin_error_logs) — troca automática pra cartão em vez de deixar
-        // a cliente desistir da assinatura por um erro de gateway fora do
-        // nosso controle. Formulário de cartão já existe no mesmo toggle.
+        // admin_error_logs) — em vez de só trocar sozinho pro cartão (o que
+        // faz a cliente perder a opção de pagar à vista sem cartão), mostra
+        // um aviso oferecendo as duas saídas: cartão (automático) ou Pix
+        // direto (chave manual já existente, liberação manual pelo Eduardo)
+        setPixUnavailable(true)
         setBillingType('CREDIT_CARD')
-        toast.warning('PIX temporariamente indisponível — pagamento alterado para cartão de crédito.', { duration: 6000 })
-        requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-card-form] input')?.focus())
       } else {
         toast.error((err as Error).message)
       }
@@ -900,6 +901,7 @@ export function SubscriptionSettingsForm() {
             <Button variant="ghost" size="icon" aria-label="Fechar o checkout" onClick={() => {
               setShowCheckout(false)
               setPixData(null)
+              setPixUnavailable(false)
               removeCoupon()
               setInstallments(3)
               setCard(EMPTY_CARD); setCardErrors({}); setCardTried(false)
@@ -907,6 +909,22 @@ export function SubscriptionSettingsForm() {
               <X className="h-4 w-4" />
             </Button>
           </div>
+
+          {/* PIX automático indisponível (instabilidade da chave Pix na conta
+              Asaas) — oferece as duas saídas em vez de só trocar sozinho pro
+              cartão, pra quem prefere pagar à vista sem usar cartão */}
+          {pixUnavailable && !pixData && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-4">
+              <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">PIX automático temporariamente indisponível</p>
+                <p className="text-xs text-amber-600 dark:text-amber-300 mt-0.5">
+                  Pague com cartão de crédito (abaixo) ou escolha &quot;Pix direto&quot; para transferir
+                  direto para a chave Pix e liberarmos manualmente.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* QR Code PIX — exibido após criação da assinatura PIX */}
           {pixData ? (
@@ -961,7 +979,7 @@ export function SubscriptionSettingsForm() {
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => setBillingType(opt.value)}
+                    onClick={() => { setBillingType(opt.value); setPixUnavailable(false) }}
                     className={cn(
                       'p-3 rounded-xl border-2 text-center transition-all flex flex-col items-center gap-1.5',
                       billingType === opt.value ? 'border-[#c8714a] bg-[#c8714a]/5' : 'border-border hover:border-[#c8714a]/50'
