@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { organizations, orgServiceOrders, orgPayables, orgReceivables, orgClients } from '@/lib/db/schema'
 import { eq, and, count, isNotNull, lt, sql as drizzleSql } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
+import { canUseCashier } from '@/lib/plan-limits'
 
 export async function GET() {
   let organizationId: string | undefined
@@ -102,6 +103,11 @@ export async function GET() {
       plan: org?.plan ?? 'free',
       subscriptionStatus: org?.subscriptionStatus ?? null,
       subscriptionNextDueDate: org?.subscriptionNextDueDate ?? null,
+      // true para quem já é Pro/enterprise E para orgs Free com exceção
+      // pontual de Caixa (ver FREE_CASHIER_EXCEPTIONS) — dashboard usa isso
+      // em vez de checar plan === 'pro' diretamente para decidir se mostra
+      // o card de Caixa
+      canUseCashier: canUseCashier(user.organizationId, org?.plan ?? 'free'),
       badges: {
         '/clientes': birthdays,
       },

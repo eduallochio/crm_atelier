@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { orgCashierSessions, orgCashiers } from '@/lib/db/schema'
 import { eq, and, desc, isNull } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
-import { requireProPlan } from '@/lib/plan-limits'
+import { requireCashierAccess } from '@/lib/plan-limits'
 
 export async function GET(request: Request) {
   let organizationId: string | undefined
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const { searchParams } = new URL(request.url)
     const caixaId = searchParams.get('caixa_id')
     const status = searchParams.get('status')
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const body = await request.json()
 
     // Se já existe sessão aberta para este caixa, retorna ela sem criar outra

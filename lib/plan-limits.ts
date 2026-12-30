@@ -14,6 +14,15 @@ const LIFETIME_CNPJS = new Set([
   '27791182000112', // empresa 2 — parceiro
 ])
 
+// Organizações Free com exceção pontual só para o módulo Caixa (não
+// Financeiro/Estoque) — pedido direto do Eduardo para casos específicos,
+// sem conceder lifetimeLicense (que libera Pro+ inteiro). IDs fixos
+// (organizations.id), nunca CNPJ: mesmo cuidado de segurança do
+// LIFETIME_CNPJS acima (CNPJ é editável pelo próprio usuário).
+const FREE_CASHIER_EXCEPTIONS = new Set([
+  'b2745811-2b93-4dc7-a42e-3781efd6f070', // Ateliê da ViVi
+])
+
 export interface PlanLimits {
   max_clients_free:  number
   max_services_free: number
@@ -159,4 +168,24 @@ export async function requireProPlan(organizationId: string): Promise<void> {
   if (!eligible) {
     throw new Error('FORBIDDEN')
   }
+}
+
+/**
+ * Mesma regra de requireProPlan, mas abre uma exceção pontual (ver
+ * FREE_CASHIER_EXCEPTIONS) para organizações Free que podem usar só o
+ * Caixa sem ter o Pro+. Usar apenas nas rotas de cashiers* — Financeiro e
+ * Estoque continuam exclusivos de requireProPlan sem exceção.
+ */
+export async function requireCashierAccess(organizationId: string): Promise<void> {
+  if (FREE_CASHIER_EXCEPTIONS.has(organizationId)) return
+  await requireProPlan(organizationId)
+}
+
+/**
+ * Versão síncrona e só para decidir UI (mostrar/esconder o card de Caixa no
+ * dashboard) — não substitui requireCashierAccess como guarda de segurança
+ * nas rotas de API, que é quem de fato bloqueia o acesso.
+ */
+export function canUseCashier(organizationId: string, plan: string): boolean {
+  return plan !== 'free' || FREE_CASHIER_EXCEPTIONS.has(organizationId)
 }

@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { orgCashiers, orgDeletionLog } from '@/lib/db/schema'
 import { eq, and, ne } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
-import { requireProPlan } from '@/lib/plan-limits'
+import { requireCashierAccess } from '@/lib/plan-limits'
 
 export async function GET(
   _request: Request,
@@ -15,7 +15,7 @@ export async function GET(
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const { id } = await params
 
     const [row] = await db
@@ -62,7 +62,7 @@ export async function PUT(
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const body = await request.json()
     const { id } = await params
 
@@ -141,7 +141,7 @@ export async function DELETE(
     const user = await requireAuth()
     assertPermission(user, 'financeiro')
     organizationId = user.organizationId
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const { id } = await params
 
     const row = await db.transaction(async (tx) => {

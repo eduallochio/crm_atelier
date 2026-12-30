@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { orgCashierSessions, orgCashierMovements, orgSystemPreferences } from '@/lib/db/schema'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
-import { requireProPlan } from '@/lib/plan-limits'
+import { requireCashierAccess } from '@/lib/plan-limits'
 import { calcularSaldoEsperado } from '@/lib/cashier-balance'
 
 // Fecha todas as sessões abertas da organização com saldo_real = saldo_esperado
@@ -14,7 +14,7 @@ export async function POST() {
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
 
     // Verifica se fechamento automático está habilitado
     const [prefs] = await db

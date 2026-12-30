@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { orgCashiers } from '@/lib/db/schema'
 import { eq, asc, sql } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
-import { requireProPlan } from '@/lib/plan-limits'
+import { requireCashierAccess } from '@/lib/plan-limits'
 
 export async function GET() {
   let organizationId: string | undefined
@@ -12,7 +12,7 @@ export async function GET() {
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
 
     const rows = await db
       .select()
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const body = await request.json()
 
     // Primeiro caixa da organização nasce como padrão automaticamente —

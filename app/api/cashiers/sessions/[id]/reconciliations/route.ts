@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { orgCashierReconciliations } from '@/lib/db/schema'
 import { eq, and } from 'drizzle-orm'
 import { logServerError } from '@/lib/log-error'
-import { requireProPlan } from '@/lib/plan-limits'
+import { requireCashierAccess } from '@/lib/plan-limits'
 
 export async function GET(
   _request: Request,
@@ -15,7 +15,7 @@ export async function GET(
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const { id } = await params
 
     const rows = await db
@@ -53,7 +53,7 @@ export async function POST(
     const user = await requireAuth()
     organizationId = user.organizationId
     assertPermission(user, 'financeiro')
-    await requireProPlan(user.organizationId)
+    await requireCashierAccess(user.organizationId)
     const body = await request.json()
     const { id } = await params
 
