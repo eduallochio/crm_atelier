@@ -162,7 +162,7 @@ export default function DashboardPage() {
         )}
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,1fr)_1.4fr]">
-          {canSeeFinance && <CashCard />}
+          {canSeeFinance && isPro && <CashCard />}
           <Reminders clients={clients} orders={orders} inactive={Number(stats?.inactive_clients_count) || 0}
             plan={stats?.plan} clientsCount={Number(stats?.metrics?.clients_count) || 0}
             undecidedOrders={stats?.undecided_orders ?? []} canSeeStock={canSeeStock} />
