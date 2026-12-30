@@ -23,6 +23,7 @@ export async function GET(
         fullName: profiles.fullName,
         role: profiles.role,
         createdAt: profiles.createdAt,
+        lastSeenAt: profiles.lastSeenAt,
       })
       .from(profiles)
       .where(eq(profiles.organizationId, id))
@@ -55,6 +56,11 @@ export async function GET(
       full_name:        p.fullName,
       role:             p.role,
       created_at:       p.createdAt,
+      // last_seen_at (profiles, atualizado por requireAuth() em qualquer
+      // navegação autenticada) reflete uso real — diferente de
+      // last_sign_in_at (Supabase Auth), que só muda em novo login e pode
+      // ficar "parado" por dias enquanto a sessão continua válida.
+      last_seen_at:     p.lastSeenAt,
       last_sign_in_at:  authMap[p.id]?.lastSignInAt ?? null,
       is_active:        authMap[p.id]?.isActive ?? true,
       login_providers:  authMap[p.id]?.providers ?? ['email'],

@@ -13,6 +13,7 @@ interface User {
   full_name: string | null
   role: string
   created_at: string
+  last_seen_at?: string | null
   last_sign_in_at?: string
   is_active: boolean
   login_providers?: string[]
@@ -201,6 +202,9 @@ export function UsersTab({ organizationId }: UsersTabProps) {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Último Acesso
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Último Login
+                </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Ações
                 </th>
@@ -238,7 +242,12 @@ export function UsersTab({ organizationId }: UsersTabProps) {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
-                    {user.last_sign_in_at 
+                    {user.last_seen_at
+                      ? format(new Date(user.last_seen_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })
+                      : 'Nunca'}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
+                    {user.last_sign_in_at
                       ? format(new Date(user.last_sign_in_at), 'dd/MM/yyyy HH:mm', { locale: ptBR })
                       : 'Nunca'}
                   </td>
